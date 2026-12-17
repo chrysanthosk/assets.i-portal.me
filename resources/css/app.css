@@ -275,3 +275,10 @@ body { overflow-x: hidden; }
 /* 2FA QR code (inline SVG, always on white so scanners read it in dark mode) */
 .qr-code { background: #fff; padding: 8px; border-radius: .5rem; display: inline-block; }
 .qr-code svg { width: 100%; height: 100%; display: block; }
+
+/* Tax return: values that copy on click */
+.copy-cell { background: none; border: 0; padding: .1rem .3rem; margin: -.1rem -.3rem; border-radius: .3rem; color: inherit; font: inherit; font-variant-numeric: tabular-nums; cursor: copy; }
+.copy-cell:hover { background: var(--surface-2); }
+.copy-cell.copied { background: rgba(34, 197, 94, .18); }
+.tax-return-table th, .tax-return-table td { white-space: nowrap; }
+.tax-return-table tbody th { white-space: normal; min-width: 220px; }

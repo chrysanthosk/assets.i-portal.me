@@ -18,6 +18,7 @@ class AssetExpense extends Model
         'Utilities',
         'Management Fee',
         'Legal',
+        'Loan interest',
         'Other',
     ];
 

@@ -42,6 +42,9 @@ class Asset extends Model
         'bathrooms',
         'parking',
         'year_built',
+        'tax_property_code',
+        'construction_completed_on',
+        'building_cost',
 
         'status',
         'estimated_annual_expenses',
@@ -59,6 +62,8 @@ class Asset extends Model
         'title_deed_date' => 'date',
         'loan_start_date' => 'date',
         'loan_end_date' => 'date',
+        'construction_completed_on' => 'date',
+        'tax_property_code' => 'integer',
     ];
 
     public function tags(): BelongsToMany

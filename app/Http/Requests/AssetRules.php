@@ -2,6 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Support\Tax\CyprusRentalReturn;
+use Illuminate\Validation\Rule;
+
 /**
  * Validation + normalisation for the property form, shared by create, update
  * and the title-deed import confirmation so all three accept the same input.
@@ -50,6 +53,11 @@ class AssetRules
             'parking' => ['nullable', 'in:0,1'],
             'year_built' => ['nullable', 'integer', 'min:1800', 'max:2100'],
             'estimated_annual_expenses' => ['nullable', 'numeric', 'min:0'],
+
+            // Cyprus tax return, section Γ
+            'tax_property_code' => ['nullable', 'integer', Rule::in(array_keys(CyprusRentalReturn::CODES))],
+            'construction_completed_on' => ['nullable', 'date'],
+            'building_cost' => ['nullable', 'numeric', 'min:0'],
 
             'tags' => ['nullable', 'array'],
             'tags.*' => ['integer', 'exists:asset_tags,id'],

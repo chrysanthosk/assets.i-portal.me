@@ -25,6 +25,9 @@
 
       @can('manage_assets')
         <div class="d-flex gap-2 hdr-actions">
+          <a href="{{ route('assets.taxReturn') }}" class="btn btn-sm btn-outline-secondary text-nowrap" title="Rents section (Γ) of the Cyprus income tax return">
+            <i class="bi bi-receipt"></i> Tax return
+          </a>
           <a href="{{ route('assets.import.create') }}" class="btn btn-sm btn-primary text-nowrap">
             <i class="bi bi-file-earmark-arrow-up"></i> Import title deed
           </a>

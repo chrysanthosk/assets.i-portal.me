@@ -1,7 +1,7 @@
 {{--
     Shared property form (create + edit).
     Expects: $asset (nullable), $assetTypes, $ownerEntities, $tags
-    Sections: Property · Purchase & title deed · Details (collapsed) · Loan (collapsed unless financed) · Notes
+    Sections: Property · Purchase & title deed · Details (collapsed) · Cyprus tax return · Loan (collapsed unless financed) · Notes
 --}}
 @php
     $v = fn (string $key, $default = null) => old($key, $asset?->{$key} ?? $default);
@@ -189,6 +189,40 @@
                 <input id="f_exp" type="number" step="0.01" min="0" class="form-control @error('estimated_annual_expenses') is-invalid @enderror" name="estimated_annual_expenses" value="{{ $v('estimated_annual_expenses') }}">
                 <div class="form-text">Rough yearly running cost, used for planning only.</div>
                 @error('estimated_annual_expenses') <div class="invalid-feedback">{{ $message }}</div> @enderror
+            </div>
+        </div>
+    </div>
+</div>
+
+{{-- ========== Cyprus tax return (section Γ) ========== --}}
+@php
+    $taxCodes = \App\Support\Tax\CyprusRentalReturn::CODES;
+    $guessedCode = $asset ? \App\Support\Tax\CyprusRentalReturn::guessCode($asset) : null;
+@endphp
+<div class="card mb-3">
+    <div class="card-header"><h6 class="mb-0"><i class="bi bi-receipt me-1"></i> Cyprus tax return <span class="text-muted fw-normal small">: rents, section Γ</span></h6></div>
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label" for="f_taxcode">Property code (column 2)</label>
+                <select id="f_taxcode" name="tax_property_code" class="form-select @error('tax_property_code') is-invalid @enderror">
+                    <option value="">{{ $guessedCode ? 'Guess from type: '.$guessedCode.' '.$taxCodes[$guessedCode]['label'] : 'Guess from the property type' }}</option>
+                    @foreach ($taxCodes as $code => $info)
+                        <option value="{{ $code }}" @selected((string) $v('tax_property_code') === (string) $code)>{{ $code }}: {{ $info['label'] }} ({{ $info['rate'] }}%)</option>
+                    @endforeach
+                </select>
+                @error('tax_property_code') <div class="invalid-feedback">{{ $message }}</div> @enderror
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="f_completed">Construction completed (column 3)</label>
+                <input id="f_completed" type="date" class="form-control @error('construction_completed_on') is-invalid @enderror" name="construction_completed_on" value="{{ $dateVal('construction_completed_on') }}">
+                @error('construction_completed_on') <div class="invalid-feedback">{{ $message }}</div> @enderror
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="f_bcost">Building cost without land (column 5.1)</label>
+                <input id="f_bcost" type="number" step="0.01" min="0" class="form-control @error('building_cost') is-invalid @enderror" name="building_cost" value="{{ $v('building_cost') }}">
+                <div class="form-text">Full property, in the property's currency; your share is applied on the tax page. Empty = purchase price.</div>
+                @error('building_cost') <div class="invalid-feedback">{{ $message }}</div> @enderror
             </div>
         </div>
     </div>

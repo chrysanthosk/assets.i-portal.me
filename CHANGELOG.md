@@ -5,6 +5,13 @@ GitHub pull requests. Add an entry to **Unreleased** with every PR.
 
 ## Unreleased
 
+- **Properties > Tax return**: section Γ (rents) of the Cyprus income tax return prepared
+  from the year's data: one row per agreement for properties in Cyprus (others are listed
+  as not included), columns 1–13 at your ownership share in EUR, click-to-copy values,
+  totals, a GHS 2.65% estimate, rent due or received basis, warnings for missing data and a
+  CSV export. New property fields for it: tax property code, construction completion date
+  and building cost without land; new expense category "Loan interest" (column 13).
+
 - **Logo**: a roofline over three rising bars on the brand tile, in the sidebar and on the
   sign-in pages (it replaces the first letter of the portal name). Favicon (SVG + ICO),
   phone home-screen icons and a web app manifest named after the portal. Icons are
