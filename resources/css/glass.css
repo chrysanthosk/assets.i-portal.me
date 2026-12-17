@@ -212,8 +212,9 @@ html[data-design="glass"] .sb-badge { font-size: .75rem; }
   html[data-design="glass"] .sb-link:hover { background: var(--lg-row-hover); color: var(--lg-text-primary); }
   html[data-design="glass"] .sb-link.active:hover { background: var(--lg-info-bg); color: var(--lg-accent); }
 }
-html[data-design="glass"] .sidebar-brand .brand-mark,
+html[data-design="glass"] .brand-mark,
 html[data-design="glass"] .avatar { background: var(--lg-gradient-primary); color: var(--lg-on-accent); }
+html[data-design="glass"] .brand-mark { box-shadow: 0 4px 14px color-mix(in srgb, #00e5bf 30%, transparent), inset 0 1px 0 rgba(255, 255, 255, .35); }
 html[data-design="glass"] .icon-btn { border-radius: var(--lg-radius-control); color: var(--lg-text-secondary); }
 html[data-design="glass"] .icon-btn .dot { background: var(--lg-critical); border-color: var(--lg-canvas-base); }
 html[data-design="glass"] .user-btn { border-radius: var(--lg-radius-control); }
@@ -448,7 +449,6 @@ html[data-design="glass"] .list-group { --bs-list-group-bg: transparent; --bs-li
 /* ---- Guest pages (login, 2FA, reset) ---------------------------------------- */
 html[data-design="glass"] .auth-page { background: transparent; }
 html[data-design="glass"] .auth-card .card { --bs-card-bg: var(--lg-surface-elevated); }
-html[data-design="glass"] .auth-brand-mark { background: var(--lg-gradient-primary) !important; color: var(--lg-on-accent) !important; }
 
 /* ---- Design picker (Profile > Appearance) ------------------------------------ */
 .design-option { position: relative; display: block; cursor: pointer; }

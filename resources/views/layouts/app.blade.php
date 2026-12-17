@@ -68,6 +68,8 @@
     @endphp
 
     <title>{{ $pageTitle }} · {{ $portalNameValue }}</title>
+
+    @include('partials.head-icons')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 
@@ -79,7 +81,7 @@
     <aside class="sidebar" id="sidebar" aria-label="Main navigation">
         <div class="sidebar-brand">
             <a href="{{ route('dashboard') }}">
-                <span class="brand-mark">{{ strtoupper(mb_substr($portalNameValue, 0, 1)) }}</span>
+                <span class="brand-mark"><x-brand-mark :size="18" /></span>
                 <span class="brand-name">{{ $portalNameValue }}</span>
             </a>
             <button class="icon-btn ms-auto d-lg-none" type="button" data-sidebar-close aria-label="Close menu"><i class="bi bi-x-lg"></i></button>

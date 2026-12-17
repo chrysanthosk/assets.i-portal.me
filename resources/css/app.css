@@ -149,7 +149,9 @@ body.sidebar-open .sidebar-backdrop { display: block; }
 body { overflow-x: hidden; }
 
 .sidebar-brand { height: var(--topbar-h); display: flex; align-items: center; gap: .6rem; padding: 0 .9rem; border-bottom: 1px solid var(--line); flex-shrink: 0; }
-.sidebar-brand .brand-mark { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: linear-gradient(135deg, var(--brand), #22d3ee); color: #fff; font-weight: 700; font-size: .9rem; flex-shrink: 0; }
+.brand-mark { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: linear-gradient(135deg, var(--brand), #22d3ee); color: #fff; font-weight: 700; font-size: .9rem; flex-shrink: 0; }
+.brand-mark-lg { width: 40px; height: 40px; border-radius: 11px; }
+.brand-glyph { display: block; }
 .sidebar-brand .brand-name { font-weight: 600; font-size: .95rem; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sidebar-brand a { color: inherit; display: flex; align-items: center; gap: .6rem; min-width: 0; }
 .sidebar-brand a:hover { text-decoration: none; }
