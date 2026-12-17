@@ -156,8 +156,9 @@ class CyprusRentalReturn
             if ($first && ! $asset->tax_property_code) {
                 $warnings[] = 'Property code guessed from the type: confirm it on the property.';
             }
-            if ($asset->ownerEntity) {
-                $warnings[] = 'Owned through '.$asset->ownerEntity->name.': check it belongs on your personal return.';
+            if ($asset->ownerEntity && ! $asset->ownerEntity->is_personal) {
+                $warnings[] = 'Owned through '.$asset->ownerEntity->name.': check it belongs on your personal return'
+                    .' (if this owner is you, tick "This is me" in Settings > Owner entities).';
             }
 
             $gross = round(($rentByAgreement[$rental->id] ?? 0.0) * $share, 2);
