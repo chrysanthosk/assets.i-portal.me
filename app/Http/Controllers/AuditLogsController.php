@@ -49,15 +49,15 @@ class AuditLogsController extends Controller
             ->when($action !== '', fn ($qq) => $qq->where('action', $action))
             ->when($q !== '', function ($qq) use ($q) {
                 $qq->where(function ($w) use ($q) {
-                    $w->where('action', 'like', "%{$q}%")
-                        ->orWhere('entity', 'like', "%{$q}%")
-                        ->orWhere('entity_id', 'like', "%{$q}%")
-                        ->orWhere('auditable_type', 'like', "%{$q}%")
-                        ->orWhere('ip', 'like', "%{$q}%")
-                        ->orWhere('user_agent', 'like', "%{$q}%")
-                        ->orWhere('meta', 'like', "%{$q}%")
-                        ->orWhere('old_values', 'like', "%{$q}%")
-                        ->orWhere('new_values', 'like', "%{$q}%");
+                    $w->whereContains('action', $q)
+                        ->orWhereContains('entity', $q)
+                        ->orWhereContains('entity_id', $q)
+                        ->orWhereContains('auditable_type', $q)
+                        ->orWhereContains('ip', $q)
+                        ->orWhereContains('user_agent', $q)
+                        ->orWhereContains('meta', $q)
+                        ->orWhereContains('old_values', $q)
+                        ->orWhereContains('new_values', $q);
                 });
             })
             ->when($dateFrom !== '' || $dateTo !== '', function ($qq) use ($dateFrom, $dateTo) {

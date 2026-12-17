@@ -5,6 +5,16 @@ GitHub pull requests. Add an entry to **Unreleased** with every PR.
 
 ## Unreleased
 
+- Tenants > Fill from contracts: reading contact details now runs in the background (the
+  button returns at once; the result and any problems show on the Tenants page). Only
+  tenants with missing details are looked at, each contract is read once, and a contract
+  that was already read is not sent to the API again.
+- Reports: the yearly report reads each table once and uses indexes (new index on payments'
+  paid date); 31 December is counted correctly on every database.
+- Search boxes (properties, tenants, audit log) match `%` and `_` literally.
+- Removed an unused event provider and listener (auth events are audited in
+  `AppServiceProvider`).
+
 - **Liquid Glass design** (opt-in): Profile > Appearance offers Classic or Liquid Glass, saved
   per user and applied before first paint on every page (login included). Classic is
   unchanged. See `docs/theme.md`.

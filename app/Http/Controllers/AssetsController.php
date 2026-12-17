@@ -23,15 +23,15 @@ class AssetsController extends Controller
         $assets = Asset::query()
             ->when($q !== '', function ($query) use ($q) {
                 $query->where(function ($qq) use ($q) {
-                    $qq->where('name', 'like', "%{$q}%")
-                        ->orWhere('address', 'like', "%{$q}%")
-                        ->orWhere('status', 'like', "%{$q}%")
-                        ->orWhere('city', 'like', "%{$q}%")
+                    $qq->whereContains('name', $q)
+                        ->orWhereContains('address', $q)
+                        ->orWhereContains('status', $q)
+                        ->orWhereContains('city', $q)
                         ->orWhereHas('assetType', function ($tq) use ($q) {
-                            $tq->where('name', 'like', "%{$q}%");
+                            $tq->whereContains('name', $q);
                         })
                         ->orWhereHas('ownerEntity', function ($oq) use ($q) {
-                            $oq->where('name', 'like', "%{$q}%");
+                            $oq->whereContains('name', $q);
                         });
                 });
             })

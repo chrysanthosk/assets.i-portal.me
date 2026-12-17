@@ -52,6 +52,23 @@ class TenantManagementTest extends TestCase
         $this->assertDatabaseHas('tenants', ['name' => 'Jane Tenant', 'email' => 'jane@example.com']);
     }
 
+    public function test_search_matches_percent_and_underscore_literally(): void
+    {
+        $user = $this->userWith('manage_tenants');
+        Tenant::create(['name' => '100% Rentals Ltd']);
+        Tenant::create(['name' => '1000 Homes']);
+        Tenant::create(['name' => 'a_b Holdings']);
+        Tenant::create(['name' => 'axb Holdings']);
+        Tenant::create(['name' => 'Bang! Estates']);
+
+        $this->actingAs($user)->get('/tenants?q='.urlencode('100%'))
+            ->assertOk()->assertSee('100% Rentals Ltd')->assertDontSee('1000 Homes');
+        $this->actingAs($user)->get('/tenants?q=a_b')
+            ->assertOk()->assertSee('a_b Holdings')->assertDontSee('axb Holdings');
+        $this->actingAs($user)->get('/tenants?q='.urlencode('bang!'))
+            ->assertOk()->assertSee('Bang! Estates');
+    }
+
     public function test_linking_a_tenant_to_a_rental_syncs_the_name(): void
     {
         $user = $this->userWith('manage_asset_rentals');

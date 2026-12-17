@@ -105,6 +105,40 @@ class ReportsTest extends TestCase
         $this->assertStringContainsString("'=HYPERLINK", $csv);
     }
 
+    public function test_year_boundaries_and_month_split(): void
+    {
+        $type = AssetType::create(['name' => 'Apartment']);
+        $asset = Asset::create([
+            'name' => 'Flat', 'asset_type_id' => $type->id, 'type' => 'Apartment',
+            'currency' => 'EUR', 'status' => 'Rented', 'ownership_percentage' => 100,
+        ]);
+        $rental = AssetRental::create([
+            'asset_id' => $asset->id, 'agreement_start_date' => '2025-01-01', 'rent_type' => 'Long-term',
+            'is_active' => true, 'amount' => 100, 'currency' => 'EUR',
+        ]);
+        $pay = fn (string $date, int $amount) => RentalPayment::create([
+            'asset_rental_id' => $rental->id, 'asset_id' => $asset->id,
+            'due_date' => $date, 'paid_date' => $date, 'status' => 'paid', 'amount' => $amount, 'currency' => 'EUR',
+        ]);
+        $pay('2025-12-31', 1);      // previous year: excluded
+        $pay('2026-01-01', 10);     // first day: included, January
+        $pay('2026-12-31', 100);    // last day: included, December
+        $pay('2027-01-01', 1000);   // next year: excluded
+        AssetExpense::create(['asset_id' => $asset->id, 'spent_on' => '2026-12-31', 'category' => 'Repairs', 'amount' => 5, 'currency' => 'EUR']);
+
+        $res = $this->actingAs($this->userWith('view_reports'))
+            ->get(route('reports.index', ['year' => 2026]))->assertOk();
+        $view = ['totals' => $res->viewData('totals'), 'months' => $res->viewData('months'), 'collection' => $res->viewData('collection')];
+
+        $this->assertEqualsWithDelta(110.0, $view['totals']['income'], 0.001);
+        $this->assertEqualsWithDelta(5.0, $view['totals']['expenses'], 0.001);
+        $this->assertEqualsWithDelta(10.0, $view['months'][1]['income'], 0.001);
+        $this->assertEqualsWithDelta(100.0, $view['months'][12]['income'], 0.001);
+        $this->assertEqualsWithDelta(5.0, $view['months'][12]['expenses'], 0.001);
+        $this->assertEqualsWithDelta(110.0, $view['collection']['expected'], 0.001);
+        $this->assertEqualsWithDelta(110.0, $view['collection']['collected'], 0.001);
+    }
+
     public function test_reports_require_permission(): void
     {
         $this->get('/reports')->assertRedirect('/login');
