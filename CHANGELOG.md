@@ -5,6 +5,10 @@ GitHub pull requests. Add an entry to **Unreleased** with every PR.
 
 ## Unreleased
 
+- Rent check > Match bank statement (optional, Settings > Portal, off by default): upload a CSV
+  export of the bank account (English or Greek headers; amount or credit/debit columns), the
+  incoming amounts are matched to open rent by amount, tenant name and date, and the ticked
+  matches are confirmed as received on the bank date. The file is not stored.
 - Reports > Yield: per property and for the portfolio, the rent contracted today for a full year
   against the purchase price and against the latest government valuation on the title deed, and
   the year's net (income minus expenses) against the purchase price, in the base currency.

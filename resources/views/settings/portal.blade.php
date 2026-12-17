@@ -25,6 +25,17 @@
         <div class="form-text">Off keeps the portal to what a single owner needs. Nothing is deleted; the pages are just hidden.</div>
       </div>
 
+      <div class="col-md-6">
+        <label class="form-label d-block">Bank statement import</label>
+        <input type="hidden" name="bank_import_enabled" value="0">
+        <div class="form-check form-switch">
+          <input class="form-check-input" type="checkbox" role="switch" id="bank_import_enabled"
+                 name="bank_import_enabled" value="1" @checked(old('bank_import_enabled', $bankImportEnabled ? '1' : '0') === '1')>
+          <label class="form-check-label" for="bank_import_enabled">Match a bank statement (CSV) against the rent check</label>
+        </div>
+        <div class="form-text">Adds "Match bank statement" to Rent check. The file is read once and not stored.</div>
+      </div>
+
       <div class="col-12"><h6 class="mt-3 mb-0">Reminders</h6><hr class="mt-1"></div>
 
       <div class="col-12">
