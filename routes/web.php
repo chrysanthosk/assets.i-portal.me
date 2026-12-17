@@ -21,6 +21,7 @@ use App\Http\Controllers\Settings\PermissionSetsController;
 use App\Http\Controllers\Settings\PortalSettingsController;
 use App\Http\Controllers\Settings\SmtpSettingsController;
 use App\Http\Controllers\Settings\UsersController;
+use App\Http\Controllers\TaxReturnController;
 use App\Http\Controllers\TenantsController;
 use App\Http\Controllers\TwoFactorController;
 use App\Models\PortalSetting;
@@ -152,6 +153,12 @@ Route::middleware(['auth', '2fa'])->group(function () {
         Route::post('/', [AssetsController::class, 'store'])
             ->name('store')
             ->middleware('permission:manage_assets');
+
+        // Cyprus income tax return, section Γ (rents), prepared from the year's data
+        Route::middleware('permission:manage_assets')->group(function () {
+            Route::get('/tax-return', [TaxReturnController::class, 'index'])->name('taxReturn');
+            Route::get('/tax-return/export', [TaxReturnController::class, 'exportCsv'])->name('taxReturn.export');
+        });
 
         // Import from a scanned title deed (must be registered before /{asset})
         Route::middleware('permission:manage_assets')->group(function () {

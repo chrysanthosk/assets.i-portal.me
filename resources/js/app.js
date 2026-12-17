@@ -88,6 +88,24 @@ document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('[data-theme-icon]').forEach(() => applyTheme(html.getAttribute('data-bs-theme')));
   document.querySelectorAll('form[data-design-picker]').forEach(initDesignPicker);
 
+  // <select data-autosubmit>: submit its form on change (no inline handlers)
+  document.querySelectorAll('[data-autosubmit]').forEach((el) =>
+    el.addEventListener('change', () => el.form && el.form.submit()));
+
+  // <button class="copy-cell" data-copy="…">: copy the value, confirm briefly
+  document.querySelectorAll('.copy-cell').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const value = btn.dataset.copy || '';
+      if (!value) return;
+      try {
+        await navigator.clipboard.writeText(value);
+        btn.classList.add('copied');
+        btn.setAttribute('aria-label', 'Copied ' + value);
+        setTimeout(() => { btn.classList.remove('copied'); btn.removeAttribute('aria-label'); }, 1200);
+      } catch (e) { /* clipboard blocked: the value is still visible to select */ }
+    });
+  });
+
   document.querySelectorAll('[data-sidebar-toggle]').forEach((el) =>
     el.addEventListener('click', () => body.classList.toggle('sidebar-open')));
   document.querySelectorAll('[data-sidebar-close]').forEach((el) =>

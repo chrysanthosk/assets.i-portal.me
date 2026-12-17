@@ -13,6 +13,7 @@
         $titleMap = [
             'dashboard' => 'Dashboard',
             'assets.import' => 'Import title deed',
+            'assets.taxReturn' => 'Tax return: rents',
             'assets.rentals' => 'Agreements',
             'assets.tags' => 'Tags',
             'assets.create' => 'Add property',
