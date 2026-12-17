@@ -7,6 +7,8 @@ use App\Support\Agreements\ClaudeAgreementExtractor;
 use App\Support\Audit;
 use App\Support\Deeds\ClaudeDeedExtractor;
 use App\Support\Deeds\DeedExtractor;
+use App\Support\Expenses\ClaudeExpenseExtractor;
+use App\Support\Expenses\ExpenseExtractor;
 use App\Support\MailConfig;
 use App\Support\Portal;
 use App\Support\Statements\ClaudeStatementExtractor;
@@ -34,6 +36,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(DeedExtractor::class, ClaudeDeedExtractor::class);
         $this->app->bind(StatementExtractor::class, ClaudeStatementExtractor::class);
         $this->app->bind(AgreementExtractor::class, ClaudeAgreementExtractor::class);
+        $this->app->bind(ExpenseExtractor::class, ClaudeExpenseExtractor::class);
     }
 
     /**
