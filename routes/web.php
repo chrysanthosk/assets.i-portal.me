@@ -8,6 +8,7 @@ use App\Http\Controllers\AssetRentalsController;
 use App\Http\Controllers\AssetsController;
 use App\Http\Controllers\AssetTagsController;
 use App\Http\Controllers\AuditLogsController;
+use App\Http\Controllers\BankImportController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\ProfileController;
@@ -108,6 +109,10 @@ Route::middleware(['auth', '2fa'])->group(function () {
     Route::middleware('permission:manage_rental_payments')->group(function () {
         Route::get('/payments', [RentalPaymentsController::class, 'index'])->name('payments.index');
         Route::get('/payments/unconfirmed', [RentalPaymentsController::class, 'unconfirmed'])->name('payments.unconfirmed');
+        Route::get('/payments/bank-import', [BankImportController::class, 'show'])->name('payments.bankImport');
+        Route::post('/payments/bank-import', [BankImportController::class, 'upload'])->name('payments.bankImport.upload');
+        Route::post('/payments/bank-import/confirm', [BankImportController::class, 'confirm'])->name('payments.bankImport.confirm');
+        Route::delete('/payments/bank-import', [BankImportController::class, 'discard'])->name('payments.bankImport.discard');
         Route::post('/payments/generate', [RentalPaymentsController::class, 'generate'])->name('payments.generate');
         Route::post('/payments/send-reminders', [RentalPaymentsController::class, 'sendReminders'])->name('payments.sendReminders');
         Route::post('/payments/{payment}/not-received', [RentalPaymentsController::class, 'markNotReceived'])->name('payments.markNotReceived');

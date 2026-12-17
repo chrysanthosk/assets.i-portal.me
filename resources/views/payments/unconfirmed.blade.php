@@ -23,6 +23,9 @@
                             <i class="bi bi-envelope me-1"></i> Send reminders now
                         </button>
                     </form>
+                    @if(\App\Support\Bank\BankStatement::enabled())
+                        <a href="{{ route('payments.bankImport') }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-bank me-1"></i> Match bank statement</a>
+                    @endif
                     <a href="{{ route('payments.index') }}" class="btn btn-sm btn-outline-secondary">All payments</a>
                 </div>
             </div>

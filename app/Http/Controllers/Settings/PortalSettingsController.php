@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
 use App\Models\PortalSetting;
+use App\Support\Bank\BankStatement;
 use App\Support\Deeds\ClaudeDeedExtractor;
 use App\Support\DocumentReminders;
 use App\Support\Portal;
@@ -27,6 +28,7 @@ class PortalSettingsController extends Controller
             'anthropicKeyFromEnv' => ! PortalSetting::get(ClaudeDeedExtractor::SETTING_API_KEY) && (bool) config('services.anthropic.key'),
             'anthropicModel' => ClaudeDeedExtractor::model(),
             'advancedMode' => Portal::advanced(),
+            'bankImportEnabled' => BankStatement::enabled(),
         ]);
     }
 
@@ -42,6 +44,7 @@ class PortalSettingsController extends Controller
             'anthropic_api_key' => ['nullable', 'string', 'max:300'],
             'anthropic_api_key_clear' => ['nullable', 'in:0,1'],
             'advanced_mode' => ['nullable', 'in:0,1'],
+            'bank_import_enabled' => ['nullable', 'in:0,1'],
         ]);
 
         // Accept a comma/space separated list; every entry must be a valid address.
@@ -55,6 +58,7 @@ class PortalSettingsController extends Controller
 
         PortalSetting::set('portal_name', $data['portal_name']);
         Portal::setAdvanced(($data['advanced_mode'] ?? '0') === '1');
+        PortalSetting::set(BankStatement::SETTING_ENABLED, ($data['bank_import_enabled'] ?? '0') === '1' ? '1' : '0');
         PortalSetting::set(RentSchedule::SETTING_ENABLED, ($data['rent_reminders_enabled'] ?? '0') === '1' ? '1' : '0');
         PortalSetting::set(RentSchedule::SETTING_EMAIL, $emails->implode(', '));
         PortalSetting::set(RentSchedule::SETTING_DUE_DAY, (string) $data['rent_due_day']);
