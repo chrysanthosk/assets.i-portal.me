@@ -155,6 +155,7 @@
                             <th scope="col">End</th>
                             <th scope="col">Active</th>
                             <th scope="col" class="text-end">Amount</th>
+                            <th scope="col" class="text-end">Deposit</th>
                             <th scope="col">Channel</th>
                             <th scope="col" class="text-end" style="width: 140px;">Actions</th>
                         </tr>
@@ -176,6 +177,16 @@
                             </td>
                             <td class="text-end">{{ $r->currency }} {{ number_format((float)$r->amount, 2) }}
                                 <div class="small text-muted">{{ $r->isInstallments() ? count($r->installmentList()).' instalments / year' : ($r->paid_in_arrears ? 'monthly, in arrears' : 'monthly') }}</div></td>
+                            <td class="text-end text-nowrap">
+                                @if ((float) $r->deposit_amount > 0)
+                                    {{ $r->currency }} {{ number_format((float) $r->deposit_amount, 2) }}
+                                    <div class="small {{ $r->deposit_returned_on ? 'text-muted' : 'text-success' }}">
+                                        {{ $r->deposit_returned_on ? 'returned '.$r->deposit_returned_on->format('Y-m-d') : 'held' }}
+                                    </div>
+                                @else
+                                    —
+                                @endif
+                            </td>
                             <td>{{ $r->channel ?: '—' }}</td>
 
                             <td class="text-end">
@@ -200,7 +211,7 @@
                         </tr>
                         @empty
                         <tr>
-                            <td colspan="9" class="text-center text-muted py-4">No agreements yet.</td>
+                            <td colspan="10" class="text-center text-muted py-4">No agreements yet.</td>
                         </tr>
                         @endforelse
                         </tbody>

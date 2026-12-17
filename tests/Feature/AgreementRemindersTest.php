@@ -157,6 +157,9 @@ class AgreementRemindersTest extends TestCase
         ])->assertSessionHasErrors('rent_increase_every_months');
 
         $this->actingAs($user)->get(route('assets.rentals.index'))->assertOk()->assertSee('Deposits held')->assertSee('EUR 1,600.00');
+        $r->update(['deposit_returned_on' => '2027-05-03']);
+        $this->actingAs($user)->get(route('assets.rentals.index'))->assertOk()
+            ->assertSee('<th scope="col" class="text-end">Deposit</th>', false)->assertSee('returned 2027-05-03')->assertDontSee('Deposits held');
         $this->actingAs($user)->get(route('assets.rentals.edit', $r))->assertOk()->assertSee('Renews automatically')->assertSee('value="24"', false);
     }
 }
