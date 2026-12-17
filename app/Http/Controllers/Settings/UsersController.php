@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\Audit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
@@ -45,6 +46,7 @@ class UsersController extends Controller
         ]);
 
         $user->syncRoles([$data['role']]);
+        Audit::log('user.created', $user, null, $user->only(['username', 'email', 'name', 'surname']) + ['role' => $data['role']]);
 
         return redirect()->route('settings.users.index')->with('success', 'User created.');
     }
@@ -69,6 +71,7 @@ class UsersController extends Controller
             'password' => ['nullable', 'confirmed', Password::min(10)->letters()->mixedCase()->numbers()->symbols()],
         ]);
 
+        $old = $user->only(['username', 'email', 'name', 'surname']) + ['role' => $user->getRoleNames()->first()];
         $user->username = $data['username'];
         $user->email = $data['email'];
         $user->name = $data['name'];
@@ -78,6 +81,7 @@ class UsersController extends Controller
             $user->password = Hash::make($data['password']);
             $user->two_factor_enabled = false;
             $user->two_factor_secret = null;
+            $user->two_factor_recovery_codes = null;   // old codes must not outlive the secret
         }
 
         $admin = (string) config('portal.admin_role', 'Admin');
@@ -87,6 +91,10 @@ class UsersController extends Controller
 
         $user->save();
         $user->syncRoles([$data['role']]);
+        Audit::log('user.updated', $user, $old, $user->only(['username', 'email', 'name', 'surname']) + [
+            'role' => $data['role'],
+            'password_reset' => ! empty($data['password']),
+        ]);
 
         return redirect()->route('settings.users.index')->with('success', 'User updated.');
     }
@@ -101,6 +109,7 @@ class UsersController extends Controller
             return back()->with('error', 'This is the only '.$admin.' account; it cannot be deleted.');
         }
 
+        Audit::log('user.deleted', $user, $user->only(['username', 'email', 'name', 'surname']), null);
         $user->delete();
 
         return redirect()->route('settings.users.index')->with('success', 'User deleted.');

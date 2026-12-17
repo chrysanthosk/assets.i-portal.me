@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Mail\EmailChangeOtpMail;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
 class ProfileController extends Controller
@@ -30,6 +32,25 @@ class ProfileController extends Controller
         $user->save();
 
         return back()->with('success', 'Profile name updated.');
+    }
+
+    /**
+     * Save the UI design (Classic / Liquid Glass). Appearance only: open to every
+     * signed-in user, it never touches portal settings. JSON for the live picker.
+     */
+    public function updateDesign(Request $request)
+    {
+        $data = $request->validate([
+            'design' => ['required', Rule::in(User::DESIGNS)],
+        ]);
+
+        $request->user()->forceFill(['design' => $data['design']])->save();
+
+        if ($request->expectsJson()) {
+            return response()->json(['design' => $data['design']]);
+        }
+
+        return back()->with('success', 'Appearance saved.');
     }
 
     public function requestEmailChange(Request $request)

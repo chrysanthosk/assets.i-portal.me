@@ -178,6 +178,55 @@
         </div>
     </div>
 
+    {{-- APPEARANCE: design (per user); light/dark stays on the topbar toggle --}}
+    <div class="col-12 mt-4">
+        <div class="card" id="appearance">
+            <div class="card-header"><h5 class="mb-0"><i class="bi bi-palette me-2"></i>Appearance</h5></div>
+            <div class="card-body">
+                @php $currentDesign = $user->design ?? 'classic'; @endphp
+                <form method="POST" action="{{ route('profile.updateDesign') }}" data-design-picker data-no-loading>
+                    @csrf
+                    <fieldset>
+                        <legend class="form-label">Design</legend>
+                        <div class="row g-3" role="radiogroup" aria-label="Design">
+                            <div class="col-md-6">
+                                <label class="design-option">
+                                    <input type="radio" name="design" value="classic" @checked($currentDesign === 'classic')>
+                                    <span class="design-card">
+                                        <span class="design-swatch classic" aria-hidden="true"></span>
+                                        <span>
+                                            <span class="fw-semibold d-block">Classic</span>
+                                            <span class="small text-muted">The original portal look.</span>
+                                        </span>
+                                        <i class="bi bi-check-circle-fill design-check" aria-hidden="true"></i>
+                                    </span>
+                                </label>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="design-option">
+                                    <input type="radio" name="design" value="glass" @checked($currentDesign === 'glass')>
+                                    <span class="design-card">
+                                        <span class="design-swatch glass" aria-hidden="true"></span>
+                                        <span>
+                                            <span class="fw-semibold d-block">Liquid Glass</span>
+                                            <span class="small text-muted">Translucent surfaces, cyan and aqua accents.</span>
+                                        </span>
+                                        <i class="bi bi-check-circle-fill design-check" aria-hidden="true"></i>
+                                    </span>
+                                </label>
+                            </div>
+                        </div>
+                    </fieldset>
+                    <div class="d-flex align-items-center gap-3 mt-3">
+                        <button type="submit" class="btn btn-primary" data-design-save><i class="bi bi-save me-2"></i>Save</button>
+                        <span class="small text-muted" role="status" data-design-status></span>
+                    </div>
+                    <div class="form-text">Applies to every device you sign in on. Light or dark mode is the sun/moon button in the top bar.</div>
+                </form>
+            </div>
+        </div>
+    </div>
+
 </div>
 
 {{-- Scripts --}}

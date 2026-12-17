@@ -23,7 +23,11 @@ class User extends Authenticatable
         'two_factor_enabled',
         'two_factor_secret',
         'two_factor_recovery_codes',
+        'design',
     ];
+
+    /** UI designs a user can pick (Profile > Appearance). */
+    public const DESIGNS = ['classic', 'glass'];
 
     protected $hidden = [
         'password',

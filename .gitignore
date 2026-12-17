@@ -28,3 +28,6 @@ Thumbs.db
 # Server-local compose override (e.g. joining a reverse-proxy network)
 docker-compose.override.yml
 compose.override.yml
+
+# Claude Code: personal settings stay local; the shared .claude/ is committed
+.claude/settings.local.json

@@ -234,6 +234,7 @@ Route::middleware(['auth', '2fa'])->group(function () {
     // --------------------
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::post('/profile/name', [ProfileController::class, 'updateName'])->name('profile.updateName');
+    Route::post('/profile/design', [ProfileController::class, 'updateDesign'])->name('profile.updateDesign');
     Route::post('/profile/email/request', [ProfileController::class, 'requestEmailChange'])
         ->middleware('throttle:5,15')
         ->name('profile.requestEmailChange');

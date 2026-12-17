@@ -106,7 +106,7 @@ class RentalPaymentsController extends Controller
     {
         $data = $request->validate([
             'amount' => ['required', 'numeric', 'min:0'],
-            'currency' => ['nullable', 'string', 'max:10'],
+            'currency' => ['nullable', 'string', 'size:3', 'alpha'],
             'paid_date' => ['nullable', 'date'],
             'received' => ['nullable', 'in:0,1'],
             'notes' => ['nullable', 'string', 'max:2000'],
@@ -116,7 +116,7 @@ class RentalPaymentsController extends Controller
         $old = $payment->toArray();
         $payment->forceFill([
             'amount' => $data['amount'],
-            'currency' => ($data['currency'] ?? null) ?: $payment->currency,
+            'currency' => strtoupper(($data['currency'] ?? null) ?: $payment->currency),
             'notes' => $data['notes'] ?? $payment->notes,
             'statement' => isset($data['statement']) ? json_decode($data['statement'], true) : $payment->statement,
         ])->save();
@@ -256,7 +256,7 @@ class RentalPaymentsController extends Controller
             'asset_rental_id' => ['required', 'integer', 'exists:asset_rentals,id'],
             'due_date' => ['required', 'date'],
             'amount' => ['required', 'numeric', 'min:0'],
-            'currency' => ['required', 'string', 'max:10'],
+            'currency' => ['required', 'string', 'size:3', 'alpha'],
             'paid_date' => ['nullable', 'date'],
             'method' => ['nullable', 'string', 'max:60'],
             'reference' => ['nullable', 'string', 'max:120'],
@@ -270,7 +270,7 @@ class RentalPaymentsController extends Controller
             'asset_id' => $rental->asset_id,
             'due_date' => $data['due_date'],
             'amount' => $data['amount'],
-            'currency' => $data['currency'],
+            'currency' => strtoupper($data['currency']),
             'paid_date' => $data['paid_date'] ?? null,
             'status' => ! empty($data['paid_date']) ? 'paid' : 'pending',
             'method' => $data['method'] ?? null,
@@ -285,9 +285,10 @@ class RentalPaymentsController extends Controller
 
     public function markPaid(Request $request, RentalPayment $payment)
     {
+        $method = $request->validate(['method' => ['nullable', 'string', 'max:60']])['method'] ?? null;
         $old = $payment->toArray();
 
-        $payment->markReceived($request->input('method'));
+        $payment->markReceived($method);
 
         Audit::log('rental_payment.marked_paid', $payment, $old, $payment->fresh()->toArray());
 

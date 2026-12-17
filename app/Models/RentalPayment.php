@@ -108,7 +108,7 @@ class RentalPayment extends Model
     public function isOverdue(): bool
     {
         return $this->status === self::STATUS_NOT_RECEIVED
-            || ($this->status === self::STATUS_PENDING && $this->due_date && $this->due_date->isPast());
+            || ($this->status === self::STATUS_PENDING && $this->due_date && $this->due_date->lt(today()));   // same rule as scopeOverdue(): due today is not overdue yet
     }
 
     /** Human label for the covered period, e.g. "September 2026". */
