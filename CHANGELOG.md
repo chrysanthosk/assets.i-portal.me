@@ -5,6 +5,7 @@ GitHub pull requests. Add an entry to **Unreleased** with every PR.
 
 ## Unreleased
 
+- Agreements table: Deposit column with the amount and whether it is held or returned (and when).
 - Rent check > Match bank statement (optional, Settings > Portal, off by default): upload a CSV
   export of the bank account (English or Greek headers; amount or credit/debit columns), the
   incoming amounts are matched to open rent by amount, tenant name and date, and the ticked
