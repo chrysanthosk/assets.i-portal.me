@@ -76,20 +76,16 @@ class ReportsController extends Controller
      */
     private function buildReport(int $year): array
     {
-        $assets = Asset::orderBy('name')->get();
+        // Date ranges instead of whereYear(): they can use the (status, paid_date),
+        // spent_on and due_date indexes.
+        // Half-open [1 Jan, next 1 Jan): also right when a driver stores dates as
+        // "Y-m-d 00:00:00" (SQLite), where "<= Y-12-31" would drop 31 December.
+        $inYear = fn ($q, string $column) => $q->where($column, '>=', "{$year}-01-01")->where($column, '<', ($year + 1).'-01-01');
 
         $rows = [];
-        foreach ($assets as $asset) {
-            $rows[$asset->id] = ['asset' => $asset->name, 'income' => 0.0, 'expenses' => 0.0, 'net' => 0.0];
+        foreach (Asset::query()->orderBy('name')->pluck('name', 'id') as $id => $name) {
+            $rows[$id] = ['asset' => $name, 'income' => 0.0, 'expenses' => 0.0, 'net' => 0.0];
         }
-
-        $income = RentalPayment::query()
-            ->where('status', 'paid')
-            ->whereYear('paid_date', $year)
-            ->selectRaw('asset_id, currency, SUM(amount) as total')
-            ->groupBy('asset_id', 'currency')
-            ->get();
-
         $bucket = function (int $assetId) use (&$rows) {
             if (! isset($rows[$assetId])) {
                 $rows[$assetId] = ['asset' => 'Deleted property #'.$assetId, 'income' => 0.0, 'expenses' => 0.0, 'net' => 0.0];
@@ -97,42 +93,42 @@ class ReportsController extends Controller
 
             return $assetId;
         };
-        foreach ($income as $r) {
-            $rows[$bucket((int) $r->asset_id)]['income'] += Fx::toBase((float) $r->total, $r->currency);
-        }
-
-        $expenses = AssetExpense::query()
-            ->whereYear('spent_on', $year)
-            ->selectRaw('asset_id, currency, SUM(amount) as total')
-            ->groupBy('asset_id', 'currency')
-            ->get();
-
-        foreach ($expenses as $r) {
-            $rows[$bucket((int) $r->asset_id)]['expenses'] += Fx::toBase((float) $r->total, $r->currency);
-        }
-
-        // Month-by-month (base currency) for the year table
         $months = array_fill(1, 12, ['income' => 0.0, 'expenses' => 0.0]);
-        foreach (RentalPayment::query()->where('status', 'paid')->whereYear('paid_date', $year)
-            ->selectRaw('paid_date, currency, amount')->get() as $r) {
-            $m = (int) $r->paid_date->format('n');
-            $months[$m]['income'] += Fx::toBase((float) $r->amount, $r->currency);
-        }
-        foreach (AssetExpense::query()->whereYear('spent_on', $year)->selectRaw('spent_on, currency, amount')->get() as $r) {
-            $m = (int) $r->spent_on->format('n');
-            $months[$m]['expenses'] += Fx::toBase((float) $r->amount, $r->currency);
+
+        // One pass over the year's paid payments feeds both the per-property and the
+        // per-month figures (Fx::toBase is linear, so converting rows = converting sums).
+        $paid = RentalPayment::query()
+            ->where('status', 'paid')
+            ->tap(fn ($q) => $inYear($q, 'paid_date'))
+            ->toBase()
+            ->get(['asset_id', 'paid_date', 'currency', 'amount']);
+        foreach ($paid as $r) {
+            $value = Fx::toBase((float) $r->amount, $r->currency);
+            $rows[$bucket((int) $r->asset_id)]['income'] += $value;
+            $months[(int) substr((string) $r->paid_date, 5, 2)]['income'] += $value;
         }
 
-        // Rent collection: what was due this year vs what actually came in
-        $expected = 0.0;
-        foreach (RentalPayment::query()->whereYear('due_date', $year)->selectRaw('currency, SUM(amount) as total')
-            ->groupBy('currency')->get() as $r) {
-            $expected += Fx::toBase((float) $r->total, $r->currency);
+        $spent = AssetExpense::query()
+            ->tap(fn ($q) => $inYear($q, 'spent_on'))
+            ->toBase()
+            ->get(['asset_id', 'spent_on', 'currency', 'amount']);
+        foreach ($spent as $r) {
+            $value = Fx::toBase((float) $r->amount, $r->currency);
+            $rows[$bucket((int) $r->asset_id)]['expenses'] += $value;
+            $months[(int) substr((string) $r->spent_on, 5, 2)]['expenses'] += $value;
         }
+
+        // Rent collection: what was due this year vs what actually came in (one query)
+        $expected = 0.0;
         $collected = 0.0;
-        foreach (RentalPayment::query()->where('status', 'paid')->whereYear('due_date', $year)
-            ->selectRaw('currency, SUM(amount) as total')->groupBy('currency')->get() as $r) {
-            $collected += Fx::toBase((float) $r->total, $r->currency);
+        foreach (RentalPayment::query()->tap(fn ($q) => $inYear($q, 'due_date'))
+            ->selectRaw('status, currency, SUM(amount) as total')
+            ->groupBy('status', 'currency')->toBase()->get() as $r) {
+            $value = Fx::toBase((float) $r->total, $r->currency);
+            $expected += $value;
+            if ($r->status === 'paid') {
+                $collected += $value;
+            }
         }
 
         $totals = ['income' => 0.0, 'expenses' => 0.0, 'net' => 0.0];

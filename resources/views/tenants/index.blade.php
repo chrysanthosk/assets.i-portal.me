@@ -26,6 +26,25 @@
 
             <div class="card-body">
 
+                @if ($fillRunning)
+                    <div class="alert alert-info d-flex align-items-center gap-2" role="status">
+                        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                        Reading contact details from the contracts… refresh this page in a minute.
+                    </div>
+                @elseif (is_array($fillLast))
+                    <div class="alert {{ $fillLast['errors'] ? 'alert-warning' : 'alert-secondary' }}" role="status">
+                        Last “Fill from contracts” ({{ \Illuminate\Support\Carbon::parse($fillLast['finished_at'])->diffForHumans() }}):
+                        {{ $fillLast['filled'] }} tenant(s) filled.
+                        @if ($fillLast['errors'])
+                            <ul class="mb-0 mt-1 small">
+                                @foreach ($fillLast['errors'] as $error)
+                                    <li>{{ $error }}</li>
+                                @endforeach
+                            </ul>
+                        @endif
+                    </div>
+                @endif
+
                 {{-- Add new --}}
                 <form method="POST" action="{{ route('tenants.store') }}" class="row g-3 mb-4">
                     @csrf

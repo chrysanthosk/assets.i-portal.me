@@ -85,6 +85,7 @@ app/
     Agreements/          AgreementSchema, AgreementMapper, extractor
     Statements/          StatementSchema, extractor
   Mail/                  RentCheckDigestMail, DocumentExpiryDigestMail, EmailChangeOtpMail
+  Jobs/                  FillTenantsFromContracts (queued; caches contract terms per document)
 config/portal.php, portal_permissions.php, services.php (anthropic key/model)
 database/migrations/   additive; keep them portable (SQLite runs the tests)
 resources/views/       layouts/app (shell), components/stat, assets/*, payments/*, …
@@ -181,6 +182,10 @@ attaches the app to the reverse proxy network).
   `partials/theme-init` (include it in every standalone `<head>`). All glass CSS lives in
   `resources/css/glass.css`, scoped under `html[data-design="glass"]`; Classic must stay
   unchanged. Rules: `docs/theme.md`; spec: `docs/liquid-glass-design-system.md`.
+- **Search**: use `whereContains($column, $q)` / `orWhereContains` (macro in
+  `AppServiceProvider`), never `'like', "%{$q}%"`: it escapes `%` and `_` on both drivers.
+- **Paid API work** (document readers) belongs on the queue when it runs over many records;
+  the request only dispatches and the page shows the last result.
 - **Migrations must be portable**: guard MySQL-only DDL behind a driver check; drop indexes
   before dropping indexed columns (SQLite).
 - **Trusted proxies**: private ranges are trusted in `bootstrap/app.php` so HTTPS is detected

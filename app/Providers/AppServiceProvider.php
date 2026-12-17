@@ -14,6 +14,7 @@ use App\Support\Statements\StatementExtractor;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Blade;
@@ -40,6 +41,19 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Search boxes: match the typed text literally. "%" and "_" are LIKE wildcards,
+        // so they are escaped with "!" (ESCAPE works the same on SQLite and MySQL).
+        $contains = function (string $boolean) {
+            return function (string $column, string $term) use ($boolean) {
+                /** @var QueryBuilder $this */
+                $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $term).'%';
+
+                return $this->whereRaw($this->getGrammar()->wrap($column)." LIKE ? ESCAPE '!'", [$pattern], $boolean);
+            };
+        };
+        QueryBuilder::macro('whereContains', $contains('and'));
+        QueryBuilder::macro('orWhereContains', $contains('or'));
+
         // When running behind a reverse proxy / port mapping (e.g. Docker
         // publishes :8080 -> container :80), force generated URLs to use
         // APP_URL as their root so the public scheme/host/port are preserved.

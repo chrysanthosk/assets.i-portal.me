@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\FillTenantsFromContracts;
 use App\Models\Asset;
 use App\Models\AssetDocument;
 use App\Models\AssetRental;
@@ -18,6 +19,7 @@ use App\Support\RentSchedule;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
@@ -214,12 +216,16 @@ class InstallmentAgreementTest extends TestCase
     {
         Storage::fake('local');
         $terms = $this->terms;
-        $this->app->instance(AgreementExtractor::class, new class($terms) implements AgreementExtractor
+        $fake = new class($terms) implements AgreementExtractor
         {
+            public int $calls = 0;
+
             public function __construct(private array $terms) {}
 
             public function extract(string $absolutePath, string $mimeType): array
             {
+                $this->calls++;
+
                 return $this->terms;
             }
 
@@ -227,7 +233,8 @@ class InstallmentAgreementTest extends TestCase
             {
                 return true;
             }
-        });
+        };
+        $this->app->instance(AgreementExtractor::class, $fake);
         $asset = $this->asset();
         // An agreement imported before tenants were auto-created: name only, contract filed
         $rental = AssetRental::create(['asset_id' => $asset->id, 'tenant_name' => 'Z&X Holiday Villas', 'agreement_start_date' => '2024-04-01',
@@ -249,8 +256,44 @@ class InstallmentAgreementTest extends TestCase
         $this->assertSame('+357 99 000000', $tenant->phone);
         $this->assertSame('HE97675', $tenant->id_number);
 
-        // Running again changes nothing
-        $this->actingAs($user)->post(route('tenants.sync'))->assertSessionHas('success', '0 agreement(s) linked to tenants, 0 tenant(s) filled from contracts.');
+        $this->assertSame(1, $fake->calls);
+        $this->actingAs($user)->get('/tenants')->assertOk()->assertSee('1 tenant(s) filled.');
+
+        // Running again links nothing and does not pay to read the contract again
+        $this->actingAs($user)->post(route('tenants.sync'))->assertSessionHas('success', fn ($m) => str_starts_with($m, '0 agreement(s) linked to tenants.'));
+        $this->assertSame(1, $fake->calls);
+
+        // A second tenant on the same property: the cached terms are reused, no new API call
+        AssetRental::create(['asset_id' => $asset->id, 'tenant_name' => 'Second Tenant', 'agreement_start_date' => '2025-04-01',
+            'rent_type' => 'Other', 'is_active' => true, 'currency' => 'EUR', 'amount' => 100]);
+        $this->actingAs($user)->post(route('tenants.sync'));
+        $this->assertSame(1, $fake->calls);
+        $this->assertSame('info@zx.example', Tenant::where('name', 'Second Tenant')->sole()->email);
+    }
+
+    public function test_fill_from_contracts_queues_the_api_work_instead_of_running_it_in_the_request(): void
+    {
+        Queue::fake();
+        $this->app->instance(AgreementExtractor::class, new class implements AgreementExtractor
+        {
+            public function extract(string $absolutePath, string $mimeType): array
+            {
+                throw new \LogicException('must not be called inside the web request');
+            }
+
+            public function isConfigured(): bool
+            {
+                return true;
+            }
+        });
+        $user = User::factory()->create();
+        Permission::findOrCreate('manage_tenants', 'web');
+        $user->givePermissionTo('manage_tenants');
+
+        $this->actingAs($user)->post(route('tenants.sync'))->assertSessionHas('success');
+
+        Queue::assertPushed(FillTenantsFromContracts::class);
+        $this->actingAs($user)->get('/tenants')->assertSee('Reading contact details from the contracts');
     }
 
     public function test_greek_lease_terms_map_to_a_monthly_agreement_with_its_own_due_day(): void
