@@ -5,6 +5,24 @@ GitHub pull requests. Add an entry to **Unreleased** with every PR.
 
 ## Unreleased
 
+- **Liquid Glass design** (opt-in): Profile > Appearance offers Classic or Liquid Glass, saved
+  per user and applied before first paint on every page (login included). Classic is
+  unchanged. See `docs/theme.md`.
+- Docker image: build toolchain, git, unzip, the MySQL client and Composer are no longer in
+  the runtime image, and perl is removed, so image scanners (Inspector) have no perl or wget
+  packages to flag. The image is also smaller.
+- Rent check: a payment due today is no longer shown as overdue (it matched neither the
+  counters nor the overdue filter). Editing an agreement's currency now updates its pending
+  payments; deactivating it or moving its end date earlier removes the pending payments it
+  no longer covers.
+- Agreement, payment and expense currencies must be 3-letter codes and are stored upper-case.
+- Users: creating, editing and deleting users is written to the audit log; an admin password
+  reset also clears the user's old 2FA recovery codes.
+- Reports CSV: a property name that starts like a formula is exported as plain text.
+- Claude Code project setup: shared `.claude/settings.json` (Pint on edit, safe allowlist,
+  `.env` unreadable), a `laravel-reviewer` agent, and skills for preflight, rent loop,
+  theme and local preview.
+
 - Backup installer creates a systemd timer when the host has no cron daemon (the
   production host had none, so the nightly backup never ran).
 

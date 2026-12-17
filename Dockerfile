@@ -45,34 +45,38 @@ RUN composer dump-autoload --optimize --no-dev --no-interaction
 ###############################################
 FROM php:8.5-fpm AS app
 
-# System libraries required by the PHP extensions below, plus the web server
-RUN apt-get update && apt-get install -y --no-install-recommends \
-        git \
-        unzip \
-        nginx \
-        supervisor \
-        libicu-dev \
-        libzip-dev \
-        libpng-dev \
-        libjpeg-dev \
-        libfreetype6-dev \
-        libonig-dev \
-        default-mysql-client \
-    && docker-php-ext-configure gd --with-freetype --with-jpeg \
-    && docker-php-ext-install -j"$(nproc)" \
-        pdo_mysql \
-        mbstring \
-        bcmath \
-        intl \
-        gd \
-        zip \
-        exif \
-        pcntl \
-    && apt-get clean \
-    && rm -rf /var/lib/apt/lists/*
-
-# Copy Composer binary from the official image for runtime use (artisan, updates)
-COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+# Build the PHP extensions, then keep only what they link against at runtime.
+# The -dev headers, the phpize toolchain ($PHPIZE_DEPS) and git/unzip/mysql-client are
+# not needed by the running app (Composer runs in the vendor stage, backups use the db
+# container's mysqldump), so they are purged. That also takes perl with it: perl-base
+# is "essential" in Debian and is removed last, after every package script has run.
+# Net effect: a smaller image with no perl or wget for scanners such as Inspector to flag.
+RUN set -eux; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends nginx supervisor; \
+    savedAptMark="$(apt-mark showmanual)"; \
+    apt-get install -y --no-install-recommends \
+        libicu-dev libzip-dev libpng-dev libjpeg-dev libfreetype6-dev libonig-dev; \
+    docker-php-ext-configure gd --with-freetype --with-jpeg; \
+    docker-php-ext-install -j"$(nproc)" pdo_mysql mbstring bcmath intl gd zip exif pcntl; \
+    apt-mark auto '.*' > /dev/null; \
+    apt-mark manual $savedAptMark nginx supervisor > /dev/null; \
+    apt-mark auto $PHPIZE_DEPS > /dev/null 2>&1 || true; \
+    find /usr/local -type f -executable -o -name '*.so' \
+        | xargs -r ldd 2>/dev/null \
+        | awk '/=>/ { so = $(NF-1); if (index(so, "/usr/local/") == 1) next; gsub("^/(usr/)?", "", so); print so }' \
+        | sort -u \
+        | xargs -r dpkg-query --search 2>/dev/null \
+        | grep -v '^diversion' \
+        | cut -d: -f1 \
+        | sort -u \
+        | xargs -r apt-mark manual > /dev/null; \
+    apt-get purge -y --auto-remove -o APT::AutoRemove::RecommendsImportant=false; \
+    rm -rf /var/lib/apt/lists/* /var/cache/apt/*; \
+    pkgs="$(dpkg-query -W -f '${Package}\n' | grep -E '^(perl|libperl|perl-modules|libdpkg-perl|wget)' || true)"; \
+    if [ -n "$pkgs" ]; then dpkg --purge --force-remove-essential --force-depends $pkgs; fi; \
+    php -m | grep -qi pdo_mysql; php -m | grep -qi intl; php -m | grep -qi gd; \
+    nginx -v; supervisord --version
 
 # Custom PHP runtime settings + web server / process manager configs
 COPY docker/php/php.ini /usr/local/etc/php/conf.d/zz-app.ini

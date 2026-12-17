@@ -7,6 +7,8 @@
 @import "@fontsource-variable/inter/index.css";
 @import "bootstrap-icons/font/bootstrap-icons.css";
 @import "bootstrap/dist/css/bootstrap.min.css";
+/* Opt-in Liquid Glass skin; every rule is scoped under html[data-design="glass"] */
+@import "./glass.css";
 
 :root {
   --font-sans: "Inter Variable", -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;

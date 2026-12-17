@@ -9,6 +9,7 @@ use App\Models\RentalPayment;
 use App\Models\User;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Spatie\Permission\Models\Role;
 
@@ -132,8 +133,8 @@ class RentSchedule
 
     /**
      * After an agreement is edited: pending generated payments that no longer
-     * match it are removed (schedule type changed) or re-priced (monthly amount
-     * changed). Rows that were confirmed, reported not received, adjusted from
+     * match it are removed (schedule type changed, agreement deactivated or ended
+     * earlier) or re-priced (monthly amount or currency changed). Rows that were confirmed, reported not received, adjusted from
      * a statement, or already reminded about are left alone.
      *
      * @param  array<string, mixed>  $old  attributes before the edit
@@ -157,8 +158,19 @@ class RentSchedule
             || ($rental->isInstallments() && ($old['installments'] ?? null) !== $rental->installments);
         if ($scheduleChanged) {
             $removed = $untouched()->delete();   // backfill() recreates them from the new schedule
-        } elseif (! $rental->isInstallments() && (float) ($old['amount'] ?? 0) !== (float) $rental->amount) {
+        } elseif (! $rental->isInstallments() && (
+            (float) ($old['amount'] ?? 0) !== (float) $rental->amount
+            || ($old['currency'] ?? null) !== $rental->currency
+        )) {
             $repriced = $untouched()->update(['amount' => $rental->amount, 'currency' => $rental->currency ?: 'EUR']);
+        }
+
+        // Deactivated, or ended earlier: generated rows past the end would keep being
+        // emailed in the digest and counted as outstanding.
+        if (! $rental->is_active) {
+            $removed += $untouched()->delete();
+        } elseif ($rental->agreement_end_date) {
+            $removed += $untouched()->whereDate('due_date', '>', $rental->agreement_end_date->toDateString())->delete();
         }
 
         return ['removed' => $removed, 'repriced' => $repriced];
@@ -284,12 +296,12 @@ class RentSchedule
 
         Mail::to($recipients)->send(new RentCheckDigestMail($due));
 
-        foreach ($due as $payment) {
-            $payment->forceFill([
-                'reminder_count' => $payment->reminder_count + 1,
-                'last_reminded_at' => $now,
-            ])->save();
-        }
+        // One UPDATE for the whole digest instead of one per row
+        RentalPayment::query()->whereKey($due->modelKeys())->update([
+            'reminder_count' => DB::raw('reminder_count + 1'),
+            'last_reminded_at' => $now,
+            'updated_at' => $now,
+        ]);
 
         return $due->count();
     }

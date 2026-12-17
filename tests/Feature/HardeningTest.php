@@ -135,4 +135,41 @@ class HardeningTest extends TestCase
         $this->assertSame('5000.00', RentalPayment::where('period', '2026-08#1')->sole()->amount);
         Carbon::setTestNow();
     }
+
+    public function test_reconcile_follows_currency_changes_and_drops_rows_past_the_end(): void
+    {
+        Carbon::setTestNow('2026-09-09');
+        $user = $this->user('manage_asset_rentals');
+        $a = $this->asset();
+        $r = AssetRental::create(['asset_id' => $a->id, 'tenant_name' => 'T', 'agreement_start_date' => '2026-07-01', 'rent_type' => 'Long-term', 'is_active' => true, 'amount' => 1000, 'currency' => 'EUR']);
+        RentSchedule::backfill($r);
+        $base = ['asset_id' => $a->id, 'tenant_name' => 'T', 'agreement_start_date' => '2026-07-01', 'rent_type' => 'Long-term', 'is_active' => 1, 'amount' => 1000, 'payment_schedule' => 'monthly'];
+
+        // Same amount, new currency: pending rows follow
+        $this->actingAs($user)->put(route('assets.rentals.update', $r), array_merge($base, ['currency' => 'USD']))->assertRedirect();
+        $this->assertSame(3, RentalPayment::where('currency', 'USD')->count());
+
+        // Ended in July: the August and September rows go, July stays
+        $this->actingAs($user)->put(route('assets.rentals.update', $r), array_merge($base, ['currency' => 'USD', 'agreement_end_date' => '2026-07-31']))->assertRedirect();
+        $this->assertSame(['2026-07'], RentalPayment::pluck('period')->all());
+
+        // Deactivated: nothing pending is left to chase
+        $this->actingAs($user)->put(route('assets.rentals.update', $r), array_merge($base, ['currency' => 'USD', 'agreement_end_date' => '2026-07-31', 'is_active' => 0]))->assertRedirect();
+        $this->assertSame(0, RentalPayment::count());
+        Carbon::setTestNow();
+    }
+
+    public function test_a_payment_due_today_is_not_overdue_yet(): void
+    {
+        Carbon::setTestNow('2026-09-09 15:00');
+        $a = $this->asset();
+        $r = AssetRental::create(['asset_id' => $a->id, 'agreement_start_date' => '2026-01-01', 'rent_type' => 'Long-term', 'is_active' => true, 'amount' => 100, 'currency' => 'EUR']);
+        $today = RentalPayment::create(['asset_rental_id' => $r->id, 'asset_id' => $a->id, 'due_date' => '2026-09-09', 'period' => '2026-09', 'amount' => 100, 'currency' => 'EUR', 'status' => 'pending']);
+        $yesterday = RentalPayment::create(['asset_rental_id' => $r->id, 'asset_id' => $a->id, 'due_date' => '2026-09-08', 'period' => '2026-08', 'amount' => 100, 'currency' => 'EUR', 'status' => 'pending']);
+
+        $this->assertFalse($today->fresh()->isOverdue());
+        $this->assertTrue($yesterday->fresh()->isOverdue());
+        $this->assertSame([$yesterday->id], RentalPayment::overdue()->pluck('id')->all());
+        Carbon::setTestNow();
+    }
 }

@@ -5,10 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="color-scheme" content="dark light">
-    <script>
-        // Apply the saved theme before first paint to avoid a flash
-        try { document.documentElement.setAttribute('data-bs-theme', localStorage.getItem('theme') || 'dark'); } catch (e) {}
-    </script>
+    @include('partials.theme-init')
 
     @php
         $portalNameValue = \App\Models\PortalSetting::name();

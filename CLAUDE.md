@@ -47,6 +47,17 @@ email-change OTP, Spatie roles/permissions, SMTP settings in the UI, audit log,
 
 ---
 
+## Claude Code setup (`.claude/`)
+
+- `settings.json`: shared allowlist, `.env` unreadable, destructive DB commands denied, and a
+  PostToolUse hook (`hooks/pint-on-edit.sh`) that runs Pint on every PHP file Claude edits.
+- Agent `laravel-reviewer`: read-only review of a diff against the rules below.
+- Skills: `preflight` (pre-push gate), `rent-loop` (invariants + tests), `glass-theme`
+  (styling for both designs), `local-preview` (throwaway SQLite instance for the browser).
+- Personal overrides go in `.claude/settings.local.json` (git-ignored).
+
+---
+
 ## Repository layout
 
 ```
@@ -166,6 +177,10 @@ attaches the app to the reverse proxy network).
   `d-flex flex-wrap`; flex children that must shrink need `.min-w-0` (defined in app.css,
   Bootstrap has none). Never nest a `<form>` inside `<tr>` — use the `form=` attribute.
   Pagination uses the Bootstrap 5 view (`Paginator::useBootstrapFive()`).
+- **Design (Classic / Liquid Glass)**: per-user `users.design`, applied by
+  `partials/theme-init` (include it in every standalone `<head>`). All glass CSS lives in
+  `resources/css/glass.css`, scoped under `html[data-design="glass"]`; Classic must stay
+  unchanged. Rules: `docs/theme.md`; spec: `docs/liquid-glass-design-system.md`.
 - **Migrations must be portable**: guard MySQL-only DDL behind a driver check; drop indexes
   before dropping indexed columns (SQLite).
 - **Trusted proxies**: private ranges are trusted in `bootstrap/app.php` so HTTPS is detected

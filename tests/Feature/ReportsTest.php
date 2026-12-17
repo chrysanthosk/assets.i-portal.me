@@ -98,6 +98,11 @@ class ReportsTest extends TestCase
         $csv = $response->streamedContent();
         $this->assertStringContainsString('TOTAL', $csv);
         $this->assertStringContainsString('800.00', $csv);
+
+        // A property name that looks like a formula is exported as plain text
+        $asset->update(['name' => '=HYPERLINK("http://x","y")']);
+        $csv = $this->actingAs($user)->get(route('reports.export', ['year' => 2026]))->streamedContent();
+        $this->assertStringContainsString("'=HYPERLINK", $csv);
     }
 
     public function test_reports_require_permission(): void

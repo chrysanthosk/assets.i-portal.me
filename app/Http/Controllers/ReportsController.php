@@ -41,7 +41,7 @@ class ReportsController extends Controller
 
             foreach ($report['rows'] as $row) {
                 fputcsv($out, [
-                    $row['asset'],
+                    self::csvText($row['asset']),
                     number_format($row['income'], 2, '.', ''),
                     number_format($row['expenses'], 2, '.', ''),
                     number_format($row['net'], 2, '.', ''),
@@ -155,5 +155,16 @@ class ReportsController extends Controller
             ],
             'unknownCurrencies' => Fx::unknownCurrencies(),
         ];
+    }
+
+    /**
+     * A property name opening with = + - @ (or tab/CR) would run as a formula when the
+     * CSV is opened in Excel or Sheets; a leading apostrophe keeps it plain text.
+     */
+    private static function csvText(?string $value): string
+    {
+        $value = (string) $value;
+
+        return preg_match('/^[=+\-@\t\r]/', $value) ? "'".$value : $value;
     }
 }

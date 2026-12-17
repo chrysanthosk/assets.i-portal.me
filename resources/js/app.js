@@ -32,6 +32,46 @@ try { saved = localStorage.getItem('theme') || 'dark'; } catch (e) { /* ignore *
 applyTheme(saved);
 
 // ---------------------------------------------------------------------------
+// Design (Classic / Liquid Glass): <html data-design="glass">, independent of mode.
+// The pre-paint script in the layouts sets it; the Profile picker changes it live.
+// ---------------------------------------------------------------------------
+function applyDesign(design) {
+  if (design === 'glass') html.setAttribute('data-design', 'glass');
+  else html.removeAttribute('data-design');
+  try { localStorage.setItem('design', design === 'glass' ? 'glass' : 'classic'); } catch (e) { /* ignore */ }
+}
+window.applyDesign = applyDesign;
+
+function initDesignPicker(form) {
+  const status = form.querySelector('[data-design-status]');
+  const save = form.querySelector('[data-design-save]');
+  if (save) save.hidden = true; // with JS the choice saves itself
+  // Never saved on the server: tick what this device shows (its localStorage choice)
+  const shown = html.getAttribute('data-design') === 'glass' ? 'glass' : 'classic';
+  const current = form.querySelector(`input[name="design"][value="${shown}"]`);
+  if (current) current.checked = true;
+  form.querySelectorAll('input[name="design"]').forEach((input) => {
+    input.addEventListener('change', async () => {
+      applyDesign(input.value);
+      if (status) status.textContent = 'Saving…';
+      try {
+        const res = await fetch(form.action, {
+          method: 'POST',
+          headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+          body: new FormData(form),
+          credentials: 'same-origin',
+        });
+        if (!res.ok) throw new Error(String(res.status));
+        if (status) status.textContent = 'Saved.';
+      } catch (e) {
+        if (status) status.textContent = 'Could not save: applied on this device only.';
+        if (save) save.hidden = false;
+      }
+    });
+  });
+}
+
+// ---------------------------------------------------------------------------
 // Sidebar: off-canvas on small screens, collapsible rail on desktop
 // ---------------------------------------------------------------------------
 const body = document.body;
@@ -46,6 +86,7 @@ try { if (localStorage.getItem('sidebar-mini') === '1') body.classList.add('side
 document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('[data-theme-toggle]').forEach((el) => el.addEventListener('click', window.toggleTheme));
   document.querySelectorAll('[data-theme-icon]').forEach(() => applyTheme(html.getAttribute('data-bs-theme')));
+  document.querySelectorAll('form[data-design-picker]').forEach(initDesignPicker);
 
   document.querySelectorAll('[data-sidebar-toggle]').forEach((el) =>
     el.addEventListener('click', () => body.classList.toggle('sidebar-open')));

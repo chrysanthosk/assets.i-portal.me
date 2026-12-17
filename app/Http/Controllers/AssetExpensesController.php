@@ -53,6 +53,7 @@ class AssetExpensesController extends Controller
             'description' => ['nullable', 'string', 'max:255'],
         ]);
 
+        $data['currency'] = strtoupper($data['currency']);
         $expense = AssetExpense::create($data);
 
         Audit::log('asset_expense.created', $expense, null, $expense->toArray());

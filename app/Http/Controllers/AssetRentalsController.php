@@ -104,7 +104,7 @@ class AssetRentalsController extends Controller
             'installments.*.month' => ['required', 'integer', 'min:1', 'max:12'],
             'installments.*.amount' => ['required', 'numeric', 'min:0'],
             'installments.*.label' => ['nullable', 'string', 'max:120'],
-            'currency' => ['required', 'string', 'max:10'],
+            'currency' => ['required', 'string', 'size:3', 'alpha'],
             'channel' => ['nullable', 'string', 'max:100'],
             'notes' => ['nullable', 'string'],
         ], [
@@ -112,6 +112,7 @@ class AssetRentalsController extends Controller
             'amount.required_if' => 'Enter the monthly amount.',
         ]);
 
+        $data['currency'] = strtoupper($data['currency']);
         $data['payment_schedule'] = $data['payment_schedule'] ?? 'monthly';
         $data['paid_in_arrears'] = $data['payment_schedule'] === 'monthly' && ($data['paid_in_arrears'] ?? '0') === '1';
         $data['due_day'] = $data['payment_schedule'] === 'monthly' && ! empty($data['due_day']) ? (int) $data['due_day'] : null;
