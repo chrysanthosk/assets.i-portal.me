@@ -23,6 +23,7 @@ use App\Http\Controllers\Settings\SmtpSettingsController;
 use App\Http\Controllers\Settings\UsersController;
 use App\Http\Controllers\TenantsController;
 use App\Http\Controllers\TwoFactorController;
+use App\Models\PortalSetting;
 use Illuminate\Support\Facades\Route;
 
 /**
@@ -32,6 +33,25 @@ use Illuminate\Support\Facades\Route;
  */
 // Unauthenticated health probe (DB connectivity) for monitoring/load balancers.
 Route::get('/health', HealthController::class)->name('health');
+
+// Web app manifest (Add to Home Screen): named after the portal, icons in public/.
+Route::get('/manifest.webmanifest', function () {
+    $name = PortalSetting::name();
+
+    return response()->json([
+        'name' => $name,
+        'short_name' => mb_strimwidth($name, 0, 12, ''),
+        'start_url' => '/dashboard',
+        'scope' => '/',
+        'display' => 'standalone',
+        'background_color' => '#0a101d',
+        'theme_color' => '#0a101d',
+        'icons' => [
+            ['src' => '/icon-192.png', 'sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'any maskable'],
+            ['src' => '/icon-512.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any maskable'],
+        ],
+    ], 200, ['Content-Type' => 'application/manifest+json']);
+})->name('manifest');
 
 Route::get('/two-factor', [TwoFactorController::class, 'challengeForm'])->name('2fa.challenge');
 Route::post('/two-factor', [TwoFactorController::class, 'challengeVerify'])

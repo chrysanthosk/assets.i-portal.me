@@ -5,6 +5,11 @@ GitHub pull requests. Add an entry to **Unreleased** with every PR.
 
 ## Unreleased
 
+- **Logo**: a roofline over three rising bars on the brand tile, in the sidebar and on the
+  sign-in pages (it replaces the first letter of the portal name). Favicon (SVG + ICO),
+  phone home-screen icons and a web app manifest named after the portal. Icons are
+  regenerated with `python3 scripts/brand/generate-icons.py`.
+
 - Tenants > Fill from contracts: reading contact details now runs in the background (the
   button returns at once; the result and any problems show on the Tenants page). Only
   tenants with missing details are looked at, each contract is read once, and a contract

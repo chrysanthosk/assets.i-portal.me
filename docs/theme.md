@@ -26,6 +26,14 @@ primary button with dark text, and AA-contrast status colours in both modes.
 - `resources/js/app.js` → `applyDesign()` and the Profile picker: changing the radio applies the
   design immediately and saves it with `POST /profile/design` (JSON). Without JS the form posts.
 
+## Logo
+
+`<x-brand-mark :size="18" />` renders the mark inline (colour = `currentColor`); put it in a
+`.brand-mark` tile (`.brand-mark-lg` for 40 px). Classic tile: indigo to cyan with a white
+glyph; glass: the cyan to aqua gradient with the dark on-accent glyph. Favicon, app icons
+and the ICO come from `scripts/brand/generate-icons.py` (needs `rsvg-convert`); the
+manifest is served by the `manifest` route so it carries the portal name.
+
 ## Rules for new markup
 
 1. Use Bootstrap components and the app tokens; avoid hard-coded colours in Blade.

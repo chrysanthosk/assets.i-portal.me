@@ -7,13 +7,14 @@
     @include('partials.theme-init')
     @php $portalNameValue = \App\Models\PortalSetting::name(); @endphp
     <title>{{ $title ?? $portalNameValue }}</title>
+    @include('partials.head-icons')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body>
 <div class="auth-page">
     <div class="auth-card">
         <div class="d-flex align-items-center justify-content-center gap-2 mb-4">
-            <span class="auth-brand-mark" style="width:36px;height:36px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(135deg,var(--brand),#22d3ee);color:#fff;font-weight:700;">{{ strtoupper(mb_substr($portalNameValue, 0, 1)) }}</span>
+            <span class="brand-mark brand-mark-lg"><x-brand-mark :size="22" /></span>
             <span class="fs-5 fw-semibold">{{ $portalNameValue }}</span>
         </div>
 
