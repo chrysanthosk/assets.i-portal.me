@@ -5,6 +5,9 @@ GitHub pull requests. Add an entry to **Unreleased** with every PR.
 
 ## Unreleased
 
+- Reports > Yield: per property and for the portfolio, the rent contracted today for a full year
+  against the purchase price and against the latest government valuation on the title deed, and
+  the year's net (income minus expenses) against the purchase price, in the base currency.
 - Agreements: renewal and rent increase terms (renews automatically, notice in months, increase %
   every N months) and the security deposit (amount, received on, returned on). The contract
   reader fills them in. New "Agreements coming up" card on the dashboard and a section in the
