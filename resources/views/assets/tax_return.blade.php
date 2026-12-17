@@ -138,7 +138,7 @@
                         <div class="text-end"><span class="badge text-bg-secondary">{{ $x['country'] ?: 'no country' }}</span></div>
                     </div>
                 @empty
-                    <div class="text-muted">Every property with rent this year is in Cyprus.</div>
+                    <div class="text-muted">{{ $report['rows'] ? 'Every property with rent in '.$report['year'].' is in Cyprus.' : 'No other properties had rent in '.$report['year'].'.' }}</div>
                 @endforelse
             </div>
         </div>

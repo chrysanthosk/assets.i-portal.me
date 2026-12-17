@@ -5,6 +5,11 @@ GitHub pull requests. Add an entry to **Unreleased** with every PR.
 
 ## Unreleased
 
+- Settings > Owner entities: "This is me" marks the owner that is you personally; the tax
+  return page no longer asks you to check those properties (companies are still flagged).
+- Tax return: a year without rent says so instead of "every property is in Cyprus".
+- Owner entities table: fixed a broken table header tag.
+
 - **Properties > Tax return**: section Γ (rents) of the Cyprus income tax return prepared
   from the year's data: one row per agreement for properties in Cyprus (others are listed
   as not included), columns 1–13 at your ownership share in EUR, click-to-copy values,

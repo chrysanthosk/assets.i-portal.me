@@ -143,6 +143,46 @@ class CyprusTaxReturnTest extends TestCase
         $this->assertStringContainsString('Tenant ID', $warnings);
     }
 
+    public function test_a_personal_owner_entity_is_not_flagged(): void
+    {
+        $me = OwnerEntity::create(['name' => 'Chrysanthos Kattimeris', 'is_active' => true, 'is_personal' => true]);
+        $company = OwnerEntity::create(['name' => 'CK Holdings Ltd', 'is_active' => true]);
+        $this->let($this->property('Mine', 'Apartment', ['owner_entity_id' => $me->id]), null, [['2025-05-01', 100, 'paid']]);
+        $this->let($this->property('Company flat', 'Apartment', ['owner_entity_id' => $company->id]), null, [['2025-05-01', 100, 'paid']]);
+
+        $rows = collect(CyprusRentalReturn::build(2025)['rows'])->keyBy('asset');
+
+        $this->assertStringNotContainsString('Owned through', implode(' ', $rows['Mine']['warnings']));
+        $this->assertStringContainsString('Owned through CK Holdings Ltd', implode(' ', $rows['Company flat']['warnings']));
+    }
+
+    public function test_owner_entities_can_be_marked_as_me(): void
+    {
+        $user = User::factory()->create();
+        Permission::findOrCreate('manage_owner_entities', 'web');
+        $user->givePermissionTo('manage_owner_entities');
+
+        $this->actingAs($user)->post(route('settings.ownerEntities.store'), ['name' => 'Me', 'is_active' => 1, 'is_personal' => 1])->assertSessionHasNoErrors();
+        $entity = OwnerEntity::where('name', 'Me')->sole();
+        $this->assertTrue($entity->is_personal);
+
+        $this->actingAs($user)->put(route('settings.ownerEntities.update', $entity), ['name' => 'Me', 'is_active' => 1, 'is_personal' => 0])->assertSessionHasNoErrors();
+        $this->assertFalse($entity->fresh()->is_personal);
+
+        $this->actingAs($user)->get(route('settings.ownerEntities.index'))->assertOk()->assertSee('This is me');
+    }
+
+    public function test_an_empty_year_says_so(): void
+    {
+        $this->let($this->property('Dubai flat', 'Apartment', ['country' => 'UAE']), null, [['2026-05-01', 100, 'paid']]);
+
+        $this->actingAs($this->user())->get(route('assets.taxReturn', ['year' => 2025]))
+            ->assertOk()
+            ->assertSee('No rent recorded for properties in Cyprus in 2025.')
+            ->assertSee('No other properties had rent in 2025.')
+            ->assertDontSee('Every property with rent');
+    }
+
     public function test_page_csv_and_permission(): void
     {
         $this->let($this->property('=Formula flat', 'Apartment', ['building_cost' => 50000, 'purchase_date' => '2020-01-01']), null, [['2025-05-01', 700, 'paid']]);

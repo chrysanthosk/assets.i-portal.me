@@ -56,6 +56,17 @@
                         @error('is_active') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
                     </div>
 
+                    <div class="col-md-3">
+                        <label class="form-label d-block">This is me</label>
+                        <input type="hidden" name="is_personal" value="0">
+                        <div class="form-check mt-2">
+                            <input class="form-check-input" type="checkbox" id="is_personal_new" name="is_personal" value="1"
+                                   @checked((int)old('is_personal', 0) === 1)>
+                            <label class="form-check-label" for="is_personal_new">Owned by me personally</label>
+                        </div>
+                        <div class="form-text">Not a company or trust: its properties belong on your own tax return.</div>
+                    </div>
+
                     <div class="col-12 d-flex justify-content-end">
                         <button class="btn btn-primary">
                             <i class="bi bi-plus-lg me-1"></i> Add Entity
@@ -71,12 +82,13 @@
 
                 <div class="table-responsive">
                     <table class="table table-striped align-middle">
-                        <th scope="col"ead>
+                        <thead>
                         <tr>
-                            <th scope="col" style="width: 45%">Name</th>
-                            <th scope="col" style="width: 15%">Sort</th>
-                            <th scope="col" style="width: 15%">Active</th>
-                            <th scope="col" style="width: 25%" class="text-end">Actions</th>
+                            <th scope="col" style="width: 40%">Name</th>
+                            <th scope="col" style="width: 12%">Sort</th>
+                            <th scope="col" style="width: 12%">Active</th>
+                            <th scope="col" style="width: 12%">This is me</th>
+                            <th scope="col" style="width: 24%" class="text-end">Actions</th>
                         </tr>
                         </thead>
                         <tbody>
@@ -102,6 +114,17 @@
                                 </div>
                             </td>
 
+                            <td>
+                                <input type="hidden" name="is_personal" form="{{ $fid }}" value="0">
+                                <div class="form-check mt-1">
+                                    <input class="form-check-input" type="checkbox" form="{{ $fid }}"
+                                           id="personal_{{ $e->id }}"
+                                           name="is_personal" value="1"
+                                           @checked($e->is_personal)>
+                                    <label class="form-check-label small" for="personal_{{ $e->id }}">Me</label>
+                                </div>
+                            </td>
+
                             <td class="text-end text-nowrap">
                                 <form method="POST" action="{{ route('settings.ownerEntities.update', $e) }}" id="{{ $fid }}" class="d-inline">
                                     @csrf
@@ -122,7 +145,7 @@
                         </tr>
                         @empty
                         <tr>
-                            <td colspan="4" class="text-center text-muted py-4">
+                            <td colspan="5" class="text-center text-muted py-4">
                                 No owner entities yet.
                             </td>
                         </tr>
