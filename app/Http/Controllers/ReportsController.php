@@ -11,16 +11,23 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ReportsController extends Controller
 {
+    /** Rent counted in the month it was received (cash) or in the month it was due. */
+    public const BASIS_RECEIVED = 'received';
+
+    public const BASIS_DUE = 'due';
+
     public function index(Request $request)
     {
         $year = $request->integer('year') ?: (int) now()->year;
-        $report = $this->buildReport($year);
+        $basis = self::basis($request);
+        $report = $this->buildReport($year, $basis);
 
         $years = RentalPayment::query()->selectRaw('MIN(due_date) as first')->value('first');
         $firstYear = $years ? (int) substr((string) $years, 0, 4) : (int) now()->year;
 
         return view('reports.index', array_merge($report, [
             'year' => $year,
+            'basis' => $basis,
             'years' => range(max($firstYear, (int) now()->year - 10), (int) now()->year + 1),
             'base' => Fx::base(),
             'multiCurrency' => $this->usesMultipleCurrencies(),
@@ -30,10 +37,11 @@ class ReportsController extends Controller
     public function exportCsv(Request $request): StreamedResponse
     {
         $year = $request->integer('year') ?: (int) now()->year;
-        $report = $this->buildReport($year);
+        $basis = self::basis($request);
+        $report = $this->buildReport($year, $basis);
         $base = Fx::base();
 
-        $filename = "pnl-{$year}-{$base}.csv";
+        $filename = "pnl-{$year}-{$base}".($basis === self::BASIS_DUE ? '-by-due-month' : '').'.csv';
 
         return response()->streamDownload(function () use ($report, $base) {
             $out = fopen('php://output', 'w');
@@ -74,7 +82,12 @@ class ReportsController extends Controller
      *
      * @return array{rows: array<int, array{asset:string,income:float,expenses:float,net:float}>, totals: array{income:float,expenses:float,net:float}, unknownCurrencies: array<int,string>}
      */
-    private function buildReport(int $year): array
+    private static function basis(Request $request): string
+    {
+        return $request->query('basis') === self::BASIS_DUE ? self::BASIS_DUE : self::BASIS_RECEIVED;
+    }
+
+    private function buildReport(int $year, string $basis = self::BASIS_RECEIVED): array
     {
         // Date ranges instead of whereYear(): they can use the (status, paid_date),
         // spent_on and due_date indexes.
@@ -97,15 +110,18 @@ class ReportsController extends Controller
 
         // One pass over the year's paid payments feeds both the per-property and the
         // per-month figures (Fx::toBase is linear, so converting rows = converting sums).
+        // Received: placed by paid_date. Due: the same paid rent, placed by the month it
+        // was due, so months with no rent recorded stand out.
+        $dateColumn = $basis === self::BASIS_DUE ? 'due_date' : 'paid_date';
         $paid = RentalPayment::query()
             ->where('status', 'paid')
-            ->tap(fn ($q) => $inYear($q, 'paid_date'))
+            ->tap(fn ($q) => $inYear($q, $dateColumn))
             ->toBase()
-            ->get(['asset_id', 'paid_date', 'currency', 'amount']);
+            ->get(['asset_id', $dateColumn.' as on_date', 'currency', 'amount']);
         foreach ($paid as $r) {
             $value = Fx::toBase((float) $r->amount, $r->currency);
             $rows[$bucket((int) $r->asset_id)]['income'] += $value;
-            $months[(int) substr((string) $r->paid_date, 5, 2)]['income'] += $value;
+            $months[(int) substr((string) $r->on_date, 5, 2)]['income'] += $value;
         }
 
         $spent = AssetExpense::query()

@@ -139,6 +139,46 @@ class ReportsTest extends TestCase
         $this->assertEqualsWithDelta(110.0, $view['collection']['collected'], 0.001);
     }
 
+    public function test_by_month_due_places_rent_in_its_due_month(): void
+    {
+        $type = AssetType::create(['name' => 'Apartment']);
+        $asset = Asset::create([
+            'name' => 'Flat', 'asset_type_id' => $type->id, 'type' => 'Apartment',
+            'currency' => 'EUR', 'status' => 'Rented', 'ownership_percentage' => 100,
+        ]);
+        $rental = AssetRental::create([
+            'asset_id' => $asset->id, 'agreement_start_date' => '2025-01-01', 'rent_type' => 'Long-term',
+            'is_active' => true, 'amount' => 100, 'currency' => 'EUR',
+        ]);
+        $pay = fn (string $due, ?string $paid, string $status = 'paid') => RentalPayment::create([
+            'asset_rental_id' => $rental->id, 'asset_id' => $asset->id,
+            'due_date' => $due, 'paid_date' => $paid, 'status' => $status, 'amount' => 100, 'currency' => 'EUR',
+        ]);
+        $pay('2026-02-01', '2026-09-08');            // confirmed late: Feb by due, Sep by received
+        $pay('2026-03-01', '2026-09-08');
+        $pay('2025-12-01', '2026-01-10');            // due last year: only in 2026 by received
+        $pay('2026-04-01', null, 'pending');         // not received: never income
+
+        $user = $this->userWith('view_reports');
+        $due = $this->actingAs($user)->get(route('reports.index', ['year' => 2026, 'basis' => 'due']))
+            ->assertOk()->assertSee('By month due');
+        $received = $this->actingAs($user)->get(route('reports.index', ['year' => 2026]))->assertOk();
+
+        $this->assertEqualsWithDelta(200.0, $due->viewData('totals')['income'], 0.001);
+        $this->assertEqualsWithDelta(100.0, $due->viewData('months')[2]['income'], 0.001);
+        $this->assertEqualsWithDelta(100.0, $due->viewData('months')[3]['income'], 0.001);
+        $this->assertEqualsWithDelta(0.0, $due->viewData('months')[9]['income'], 0.001);
+
+        $this->assertEqualsWithDelta(300.0, $received->viewData('totals')['income'], 0.001);
+        $this->assertEqualsWithDelta(200.0, $received->viewData('months')[9]['income'], 0.001);
+        $this->assertEqualsWithDelta(100.0, $received->viewData('months')[1]['income'], 0.001);
+
+        $csv = $this->actingAs($user)->get(route('reports.export', ['year' => 2026, 'basis' => 'due']));
+        $csv->assertOk();
+        $this->assertStringContainsString('by-due-month', $csv->headers->get('content-disposition'));
+        $this->assertStringContainsString('TOTAL,200.00', $csv->streamedContent());
+    }
+
     public function test_reports_require_permission(): void
     {
         $this->get('/reports')->assertRedirect('/login');
