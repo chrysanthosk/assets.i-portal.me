@@ -1,0 +1,113 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\AssetRental;
+use Carbon\Carbon;
+use Carbon\CarbonInterface;
+use Illuminate\Support\Collection;
+
+/**
+ * What needs a decision on agreements soon: agreements ending or renewing (with
+ * the notice deadline), rent increases falling due, and deposits to hand back
+ * after a tenancy ended. Shown on the dashboard and in the weekly digest.
+ */
+class AgreementReminders
+{
+    public const DAYS_AHEAD = 90;
+
+    /** Things that just passed stay listed this long, so a missed one is still seen. */
+    public const DAYS_BEHIND = 30;
+
+    /**
+     * @return Collection<int, array{kind: string, date: CarbonInterface, rental: AssetRental, title: string, detail: ?string}>
+     */
+    public static function upcoming(?CarbonInterface $asOf = null, int $days = self::DAYS_AHEAD): Collection
+    {
+        $today = Carbon::instance($asOf ?? now())->startOfDay();
+        $from = $today->copy()->subDays(self::DAYS_BEHIND);
+        $until = $today->copy()->addDays($days);
+        $inWindow = fn (?CarbonInterface $d) => $d && $d->betweenIncluded($from, $until);
+        $items = collect();
+
+        $rentals = AssetRental::query()->with('asset')
+            ->where(fn ($q) => $q->where('is_active', true)
+                ->orWhere(fn ($q) => $q->where('deposit_amount', '>', 0)->whereNull('deposit_returned_on')))
+            ->get();
+
+        foreach ($rentals as $r) {
+            $end = $r->agreement_end_date;
+
+            if ($r->is_active && $end) {
+                $deadline = $r->notice_months ? $end->copy()->subMonthsNoOverflow($r->notice_months) : null;
+                if ($inWindow($end) || $inWindow($deadline)) {
+                    $noticeLine = $deadline ? ($deadline->lt($today) ? 'Notice deadline passed on ' : 'Give notice by ').$deadline->format('d/m/Y') : null;
+                    if ($r->renews_automatically) {
+                        $items->push(self::item('renews', $end->copy()->addDay(), $r,
+                            'Renews automatically on '.$end->copy()->addDay()->format('d/m/Y'),
+                            trim(($noticeLine ? $noticeLine.' to stop or change it.' : '').($end->lt($today) ? ' Update the end date if it renewed.' : '')) ?: null));
+                    } else {
+                        $items->push(self::item('ends', $end, $r,
+                            ($end->lt($today) ? 'Ended on ' : 'Ends on ').$end->format('d/m/Y'),
+                            $end->lt($today) ? 'Still marked active: renew it or close it.' : trim('Renew it or find a new tenant.'.($noticeLine ? ' '.$noticeLine.'.' : ''))));
+                    }
+                }
+            }
+
+            if ($r->is_active && ($next = self::nextIncrease($r, $from)) && $next->lte($until)
+                && (! $end || $r->renews_automatically || $next->lte($end))) {
+                $pct = (float) $r->rent_increase_pct;
+                $amount = (float) $r->amount;
+                $per = $r->isInstallments() ? ' a year' : ' a month';
+                $items->push(self::item('increase', $next, $r,
+                    'Rent increase of '.rtrim(rtrim(number_format($pct, 2), '0'), '.').'% from '.$next->format('d/m/Y'),
+                    $r->currency.' '.number_format($amount, 2).' → '.number_format(round($amount * (1 + $pct / 100), 2), 2).$per.'. Update the amount on the agreement when it applies.'));
+            }
+
+            $ended = $end && $end->lt($today) ? $end : (! $r->is_active ? $end : null);
+            if ((float) $r->deposit_amount > 0 && ! $r->deposit_returned_on && $ended && $ended->gte($today->copy()->subDays(180))) {
+                $items->push(self::item('deposit', $ended, $r,
+                    'Deposit to return: '.$r->currency.' '.number_format((float) $r->deposit_amount, 2),
+                    'Tenancy ended '.$ended->format('d/m/Y').'. Enter the return date on the agreement once settled.'));
+            }
+        }
+
+        return $items->sortBy(fn ($i) => $i['date']->timestamp)->values();
+    }
+
+    /** First increase date on or after $from: start + n × every months (n ≥ 1). */
+    public static function nextIncrease(AssetRental $r, CarbonInterface $from): ?CarbonInterface
+    {
+        $every = (int) $r->rent_increase_every_months;
+        if ($every < 1 || (float) $r->rent_increase_pct <= 0 || ! $r->agreement_start_date) {
+            return null;
+        }
+        for ($n = 1; $n <= 100; $n++) {
+            $d = $r->agreement_start_date->copy()->addMonthsNoOverflow($n * $every);
+            if ($d->gte($from)) {
+                return $d;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Deposits still held (amount entered, not returned), summed per currency.
+     *
+     * @return array<string, float>
+     */
+    public static function depositsHeld(): array
+    {
+        return AssetRental::query()
+            ->where('deposit_amount', '>', 0)->whereNull('deposit_returned_on')
+            ->selectRaw('currency, SUM(deposit_amount) as total')->groupBy('currency')->orderBy('currency')
+            ->pluck('total', 'currency')->map(fn ($v) => (float) $v)->all();
+    }
+
+    /** @return array{kind: string, date: CarbonInterface, rental: AssetRental, title: string, detail: ?string} */
+    private static function item(string $kind, CarbonInterface $date, AssetRental $r, string $title, ?string $detail): array
+    {
+        return ['kind' => $kind, 'date' => $date, 'rental' => $r, 'title' => $title, 'detail' => $detail];
+    }
+}

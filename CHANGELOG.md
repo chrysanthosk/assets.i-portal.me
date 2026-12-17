@@ -5,6 +5,12 @@ GitHub pull requests. Add an entry to **Unreleased** with every PR.
 
 ## Unreleased
 
+- Agreements: renewal and rent increase terms (renews automatically, notice in months, increase %
+  every N months) and the security deposit (amount, received on, returned on). The contract
+  reader fills them in. New "Agreements coming up" card on the dashboard and a section in the
+  weekly digest: agreements ending or renewing (with the notice deadline), rent increases falling
+  due, and deposits to return after a tenancy ended. Agreements page shows the deposits held.
+  Fixed a broken table header tag on the Agreements page.
 - Expenses > Read a bill or receipt: upload a PDF or photo (common expenses, insurance, property
   tax, repairs, agent invoices) and Claude fills the expense form for you to check. The file is
   filed with the property's documents as an Invoice and linked from the expense (paperclip).

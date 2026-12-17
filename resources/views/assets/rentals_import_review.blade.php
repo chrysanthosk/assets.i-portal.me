@@ -77,6 +77,7 @@
                     </div>
 
                     @include('assets._schedule_fields', ['rental' => $rental])
+                    @include('assets._terms_fields', ['rental' => $rental])
 
                     <div class="col-md-6">
                         <label class="form-label">Channel / manager</label>

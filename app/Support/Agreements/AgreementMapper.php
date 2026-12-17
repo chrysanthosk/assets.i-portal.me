@@ -33,7 +33,6 @@ class AgreementMapper
         $schedule = ($c['schedule_type'] ?? null) === 'installments' || ($installments && empty($c['monthly_amount'])) ? 'installments' : 'monthly';
 
         $notes = array_filter([
-            ! empty($c['deposit_amount']) ? 'Deposit: '.($c['currency'] ?? '').' '.number_format((float) $c['deposit_amount'], 2) : null,
             ! empty($c['commission_terms']) ? 'Commission: '.$c['commission_terms'] : null,
             ($c['amounts_exclude_vat'] ?? null) === 'yes' ? 'Amounts exclude VAT.' : null,
             ! empty($c['obligations']) ? 'Obligations: '.$c['obligations'] : null,
@@ -58,6 +57,11 @@ class AgreementMapper
             'installments' => $installments,
             'currency' => strtoupper((string) ($c['currency'] ?? 'EUR')) ?: 'EUR',
             'channel' => ($c['counterparty_type'] ?? null) === 'management_company' ? $c['counterparty'] : null,
+            'renews_automatically' => ($c['auto_renews'] ?? null) === 'yes' ? 1 : 0,
+            'notice_months' => ! empty($c['notice_months']) ? (int) $c['notice_months'] : null,
+            'rent_increase_pct' => ! empty($c['rent_increase_percent']) ? (float) $c['rent_increase_percent'] : null,
+            'rent_increase_every_months' => ! empty($c['rent_increase_every_months']) ? (int) $c['rent_increase_every_months'] : null,
+            'deposit_amount' => ! empty($c['deposit_amount']) ? (float) $c['deposit_amount'] : null,
             'notes' => $notes ? implode("\n", $notes) : null,
         ];
     }
