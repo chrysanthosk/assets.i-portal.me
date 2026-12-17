@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Asset;
 use App\Models\AssetRental;
 use App\Models\Tenant;
+use App\Support\AgreementReminders;
 use App\Support\Audit;
 use App\Support\RentSchedule;
 use Illuminate\Http\Request;
@@ -26,7 +27,9 @@ class AssetRentalsController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        return view('assets.rentals', compact('assets', 'tenants', 'assetId', 'rentals'));
+        $depositsHeld = AgreementReminders::depositsHeld();
+
+        return view('assets.rentals', compact('assets', 'tenants', 'assetId', 'rentals', 'depositsHeld'));
     }
 
     /**
@@ -107,7 +110,15 @@ class AssetRentalsController extends Controller
             'currency' => ['required', 'string', 'size:3', 'alpha'],
             'channel' => ['nullable', 'string', 'max:100'],
             'notes' => ['nullable', 'string'],
+            'renews_automatically' => ['nullable', 'in:0,1'],
+            'notice_months' => ['nullable', 'integer', 'min:0', 'max:24'],
+            'rent_increase_pct' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'rent_increase_every_months' => ['nullable', 'integer', 'min:1', 'max:120', 'required_with:rent_increase_pct'],
+            'deposit_amount' => ['nullable', 'numeric', 'min:0'],
+            'deposit_received_on' => ['nullable', 'date'],
+            'deposit_returned_on' => ['nullable', 'date'],
         ], [
+            'rent_increase_every_months.required_with' => 'Say how often the increase applies (e.g. 24 months).',
             'installments.required_if' => 'Add at least one instalment.',
             'amount.required_if' => 'Enter the monthly amount.',
         ]);
@@ -142,6 +153,10 @@ class AssetRentalsController extends Controller
             $data['tenant_name'] = null;
         }
         $data['agreement_end_date'] = $data['agreement_end_date'] ?? null;
+        $data['renews_automatically'] = (int) ($data['renews_automatically'] ?? 0) === 1;
+        foreach (['notice_months', 'rent_increase_pct', 'rent_increase_every_months', 'deposit_amount', 'deposit_received_on', 'deposit_returned_on'] as $k) {
+            $data[$k] = ($data[$k] ?? '') === '' ? null : $data[$k];
+        }
         $data['is_active'] = (int) $data['is_active'] === 1;
 
         unset($data['tenant_email'], $data['tenant_phone'], $data['tenant_id_number']);

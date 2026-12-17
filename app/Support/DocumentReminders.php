@@ -10,7 +10,8 @@ use Illuminate\Support\Facades\Mail;
 
 /**
  * Weekly digest of documents that have expired or expire soon (insurance,
- * certificates, contracts). Uses the same recipients / on-off switch as the
+ * certificates, contracts), plus agreements that need a decision soon
+ * (ending, renewing, rent increase, deposit to return: AgreementReminders). Uses the same recipients / on-off switch as the
  * rent reminders.
  */
 class DocumentReminders
@@ -43,11 +44,12 @@ class DocumentReminders
 
         $recipients = RentSchedule::recipients();
         $docs = self::due();
-        if ($recipients === [] || $docs->isEmpty()) {
+        $agreements = AgreementReminders::upcoming();
+        if ($recipients === [] || ($docs->isEmpty() && $agreements->isEmpty())) {
             return 0;
         }
 
-        Mail::to($recipients)->send(new DocumentExpiryDigestMail($docs, self::days()));
+        Mail::to($recipients)->send(new DocumentExpiryDigestMail($docs, self::days(), $agreements));
 
         return 1;
     }

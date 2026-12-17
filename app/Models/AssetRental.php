@@ -18,6 +18,10 @@ class AssetRental extends Model
         'tenant_name',
         'agreement_start_date',
         'agreement_end_date',
+        'renews_automatically',
+        'notice_months',
+        'rent_increase_pct',
+        'rent_increase_every_months',
         'rent_type',
         'payment_schedule',
         'paid_in_arrears',
@@ -27,6 +31,9 @@ class AssetRental extends Model
 
         'amount',
         'currency',
+        'deposit_amount',
+        'deposit_received_on',
+        'deposit_returned_on',
         'channel',
         'notes',
     ];
@@ -38,6 +45,13 @@ class AssetRental extends Model
         'paid_in_arrears' => 'boolean',
         'installments' => 'array',
         'amount' => 'decimal:2',
+        'renews_automatically' => 'boolean',
+        'notice_months' => 'integer',
+        'rent_increase_pct' => 'decimal:2',
+        'rent_increase_every_months' => 'integer',
+        'deposit_amount' => 'decimal:2',
+        'deposit_received_on' => 'date',
+        'deposit_returned_on' => 'date',
     ];
 
     public const SCHEDULE_MONTHLY = 'monthly';

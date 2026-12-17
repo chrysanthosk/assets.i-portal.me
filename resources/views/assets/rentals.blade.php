@@ -16,6 +16,15 @@
             </div>
 
             <div class="card-body">
+                @if($depositsHeld)
+                    <div class="mb-3 small">
+                        <i class="bi bi-safe me-1"></i><span class="text-muted">Deposits held:</span>
+                        @foreach($depositsHeld as $cur => $total)
+                            <span class="badge text-bg-secondary ms-1">{{ $cur }} {{ number_format($total, 2) }}</span>
+                        @endforeach
+                        <span class="text-muted ms-1">to return when each tenancy ends.</span>
+                    </div>
+                @endif
                 <form method="GET" action="{{ route('assets.rentals.index') }}" class="row g-2 align-items-end mb-3">
                     <div class="col-md-6">
                         <label class="form-label">Filter by property</label>
@@ -101,6 +110,7 @@
                     </div>
 
                     @include('assets._schedule_fields', ['rental' => null])
+                    @include('assets._terms_fields', ['rental' => null])
 
                     <div class="col-md-2">
                         <label class="form-label">Currency</label>
@@ -136,7 +146,7 @@
 
                 <div class="table-responsive">
                     <table class="table table-sm table-striped align-middle">
-                        <th scope="col"ead>
+                        <thead>
                         <tr>
                             <th scope="col">Property</th>
                             <th scope="col">Tenant</th>

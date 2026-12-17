@@ -134,6 +134,31 @@
         </div>
     </div>
 
+    {{-- Agreements: ending / renewing / rent increases / deposits to return --}}
+    @if($agreementReminders->isNotEmpty())
+    <div class="col-12 col-xl-6">
+        <div class="card h-100">
+            <div class="card-header d-flex flex-wrap gap-2 align-items-center justify-content-between">
+                <span><i class="bi bi-calendar-event me-1"></i> Agreements coming up</span>
+                <a href="{{ route('assets.rentals.index') }}" class="small">Agreements</a>
+            </div>
+            <div class="card-body p-2">
+                @foreach($agreementReminders as $a)
+                    @php $tone = ['ends' => 'text-bg-warning', 'renews' => 'text-bg-info', 'increase' => 'text-bg-success', 'deposit' => 'text-bg-secondary'][$a['kind']] ?? 'text-bg-secondary'; @endphp
+                    <a class="feed-row text-reset" href="{{ route('assets.rentals.edit', $a['rental']) }}">
+                        <div class="min-w-0">
+                            <div class="fw-medium">{{ $a['title'] }}</div>
+                            <div class="small text-muted text-truncate">{{ $a['rental']->asset?->name ?? '—' }}@if($a['rental']->tenant_name) · {{ $a['rental']->tenant_name }}@endif</div>
+                            @if($a['detail'])<div class="small">{{ $a['detail'] }}</div>@endif
+                        </div>
+                        <span class="badge {{ $tone }}">{{ $a['date']->format('d M Y') }}</span>
+                    </a>
+                @endforeach
+            </div>
+        </div>
+    </div>
+    @endif
+
     {{-- Recent activity --}}
     @if($recentActivity->isNotEmpty())
     <div class="col-12 col-xl-6">

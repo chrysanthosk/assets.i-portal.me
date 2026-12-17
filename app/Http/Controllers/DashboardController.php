@@ -8,6 +8,7 @@ use App\Models\AssetExpense;
 use App\Models\AssetRental;
 use App\Models\AuditLog;
 use App\Models\RentalPayment;
+use App\Support\AgreementReminders;
 use App\Support\DocumentReminders;
 use App\Support\Fx;
 use Carbon\Carbon;
@@ -149,6 +150,7 @@ class DashboardController extends Controller
             'rentToConfirm' => $rentToConfirm,
             'overdueRent' => $overdueRent,
             'expiringDocs' => $expiringDocs,
+            'agreementReminders' => $user->can('manage_asset_rentals') ? AgreementReminders::upcoming() : collect(),
             'recentActivity' => $recentActivity,
             'user' => $user,
             'greeting' => $greeting,

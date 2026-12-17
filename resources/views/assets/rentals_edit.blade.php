@@ -89,6 +89,7 @@
                     </div>
 
                     @include('assets._schedule_fields', ['rental' => $rental])
+                    @include('assets._terms_fields', ['rental' => $rental])
 
                     <div class="col-md-4">
                         <label class="form-label">Currency</label>

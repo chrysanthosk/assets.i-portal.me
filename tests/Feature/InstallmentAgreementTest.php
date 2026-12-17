@@ -314,7 +314,8 @@ class InstallmentAgreementTest extends TestCase
         $this->assertSame(1000.0, $attrs['amount']);
         $this->assertSame(19, $attrs['due_day']);
         $this->assertSame('2029-07-20', $attrs['agreement_end_date']);
-        $this->assertStringContainsString('Deposit: EUR 1,000.00', $attrs['notes']);
+        $this->assertSame(1000.0, $attrs['deposit_amount']);
+        $this->assertSame(0, $attrs['renews_automatically']);
 
         $user = $this->user();
         $this->actingAs($user)->post(route('assets.rentals.storeOrUpdate'), $attrs)->assertRedirect()->assertSessionHasNoErrors();
