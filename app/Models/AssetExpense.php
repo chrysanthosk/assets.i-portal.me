@@ -30,12 +30,19 @@ class AssetExpense extends Model
         'currency',
         'vendor',
         'description',
+        'asset_document_id',
     ];
 
     protected $casts = [
         'spent_on' => 'date',
         'amount' => 'decimal:2',
     ];
+
+    /** The bill or receipt this expense was read from, if any. */
+    public function document(): BelongsTo
+    {
+        return $this->belongsTo(AssetDocument::class, 'asset_document_id');
+    }
 
     public function asset(): BelongsTo
     {

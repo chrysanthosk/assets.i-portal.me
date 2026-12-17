@@ -125,6 +125,7 @@ Route::middleware(['auth', '2fa'])->group(function () {
     Route::middleware('permission:manage_asset_expenses')->group(function () {
         Route::get('/expenses', [AssetExpensesController::class, 'index'])->name('expenses.index');
         Route::post('/expenses', [AssetExpensesController::class, 'store'])->name('expenses.store');
+        Route::post('/expenses/read', [AssetExpensesController::class, 'read'])->name('expenses.read');
         Route::delete('/expenses/{expense}', [AssetExpensesController::class, 'destroy'])->name('expenses.destroy');
     });
 

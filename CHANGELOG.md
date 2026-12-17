@@ -5,6 +5,11 @@ GitHub pull requests. Add an entry to **Unreleased** with every PR.
 
 ## Unreleased
 
+- Expenses > Read a bill or receipt: upload a PDF or photo (common expenses, insurance, property
+  tax, repairs, agent invoices) and Claude fills the expense form for you to check. The file is
+  filed with the property's documents as an Invoice and linked from the expense (paperclip).
+  New nullable column `asset_expenses.asset_document_id`.
+
 - Reports: "By date received" / "By month due" switch. By month due places paid rent in the
   month it fell due, so months with no rent recorded stand out even when rent was confirmed
   late; the CSV follows the choice. Fixed a broken table header tag in the By month card.

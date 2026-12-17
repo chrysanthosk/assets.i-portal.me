@@ -40,10 +40,56 @@
                     @endforelse
                 </div>
 
+                {{-- Read a bill --}}
+                <form method="POST" action="{{ route('expenses.read') }}" enctype="multipart/form-data" class="row g-2 align-items-end mb-4">
+                    @csrf
+                    <div class="col-12">
+                        <h6 class="mb-0"><i class="bi bi-magic me-1"></i> Read a bill or receipt</h6>
+                        <div class="form-text mt-0">Common expenses, insurance, property tax, repairs, agent invoices: PDF or photo.
+                            Claude fills the form below for you to check; the file is kept with the property's documents.</div>
+                        <hr class="mt-1">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="readAsset">Property *</label>
+                        <select id="readAsset" name="asset_id" class="form-select" required>
+                            <option value="">— Select property —</option>
+                            @foreach($assets as $a)
+                                <option value="{{ $a->id }}" @selected((string) ($assetId ?? '') === (string) $a->id)>{{ $a->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label" for="readFile">Bill or receipt *</label>
+                        <input id="readFile" type="file" name="file" accept=".pdf,image/*" class="form-control @error('file') is-invalid @enderror" required>
+                        @error('file') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                    </div>
+                    <div class="col-md-3 d-flex justify-content-end">
+                        <button type="submit" class="btn btn-outline-primary w-100" data-loading-text="Reading the bill…"><i class="bi bi-file-earmark-text me-1"></i> Read bill</button>
+                    </div>
+                </form>
+
                 {{-- Add --}}
-                <form method="POST" action="{{ route('expenses.store') }}" class="row g-2 mb-4">
+                <form method="POST" action="{{ route('expenses.store') }}" class="row g-2 mb-4" id="recordExpense">
                     @csrf
                     <div class="col-12"><h6 class="mb-0">Record an expense</h6><hr class="mt-1"></div>
+
+                    @if ($read = session('expense_read'))
+                        <div class="col-12">
+                            <div class="alert alert-info mb-1">
+                                <div><i class="bi bi-file-earmark-check me-1"></i> Read <strong>{{ $read['file'] }}</strong>{{ $read['document_number'] ? ' (no. '.$read['document_number'].')' : '' }}: check the figures below, then click <em>Record expense</em>.</div>
+                                @if ($read['property_hint'])
+                                    <div class="small mt-1">The bill refers to: {{ $read['property_hint'] }}</div>
+                                @endif
+                                @if ($read['missing_amount'])
+                                    <div class="small mt-1 text-danger">No total found: enter the amount.</div>
+                                @endif
+                                @foreach ($read['warnings'] as $w)
+                                    <div class="small mt-1"><i class="bi bi-exclamation-triangle me-1"></i>{{ $w }}</div>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endif
+                    <input type="hidden" name="asset_document_id" value="{{ old('asset_document_id') }}">
 
                     <div class="col-md-4">
                         <label class="form-label">Property *</label>
@@ -105,14 +151,14 @@
                     </div>
 
                     <div class="col-12 d-flex justify-content-end">
-                        <button class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i> Record Expense</button>
+                        <button class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i> Record expense</button>
                     </div>
                 </form>
 
                 {{-- List --}}
                 <div class="table-responsive">
                     <table class="table table-sm align-middle">
-                        <th scope="col"ead>
+                        <thead>
                         <tr>
                             <th scope="col">Date</th>
                             <th scope="col">Property</th>
@@ -128,7 +174,12 @@
                                 <td>{{ optional($e->spent_on)->format('Y-m-d') }}</td>
                                 <td>{{ $e->asset?->name ?? '—' }}</td>
                                 <td>{{ $e->category }}</td>
-                                <td>{{ $e->vendor ?: '—' }}</td>
+                                <td>
+                                    {{ $e->vendor ?: '—' }}
+                                    @if ($e->document && auth()->user()->can('manage_assets'))
+                                        <a href="{{ route('assets.documents.download', [$e->asset_id, $e->document]) }}" class="ms-1" title="Open the bill" aria-label="Open the bill"><i class="bi bi-paperclip"></i></a>
+                                    @endif
+                                </td>
                                 <td class="text-end">{{ $e->currency }} {{ number_format((float) $e->amount, 2) }}</td>
                                 <td class="text-end">
                                     <form method="POST" action="{{ route('expenses.destroy', $e) }}" class="d-inline"
