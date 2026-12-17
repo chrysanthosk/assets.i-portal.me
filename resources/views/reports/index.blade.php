@@ -9,7 +9,7 @@
 <div class="page-head">
     <div>
         <h1>Profit &amp; loss {{ $year }}</h1>
-        <div class="sub">Rent actually received minus expenses{{ $multiCurrency ? ', converted to '.$base : '' }}.</div>
+        <div class="sub">{{ $basis === 'due' ? 'Rent received, placed in the month it was due,' : 'Rent actually received' }} minus expenses{{ $multiCurrency ? ', converted to '.$base : '' }}.</div>
     </div>
     <div class="d-flex gap-2 align-items-center flex-wrap">
         <form method="GET" action="{{ route('reports.index') }}" class="d-flex gap-2 align-items-center">
@@ -19,8 +19,13 @@
                     <option value="{{ $y }}" @selected($y === $year)>{{ $y }}</option>
                 @endforeach
             </select>
+            <label class="visually-hidden" for="reportBasis">Count rent by</label>
+            <select id="reportBasis" name="basis" class="form-select form-select-sm" onchange="this.form.submit()">
+                <option value="received" @selected($basis !== 'due')>By date received</option>
+                <option value="due" @selected($basis === 'due')>By month due</option>
+            </select>
         </form>
-        <a href="{{ route('reports.export', ['year' => $year]) }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-download me-1"></i> CSV</a>
+        <a href="{{ route('reports.export', ['year' => $year, 'basis' => $basis]) }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-download me-1"></i> CSV</a>
     </div>
 </div>
 
@@ -83,7 +88,7 @@
             <div class="card-header"><i class="bi bi-calendar3 me-1"></i> By month</div>
             <div class="card-body p-0 table-responsive">
                 <table class="table table-sm align-middle mb-0">
-                    <th scope="col"ead><tr><th scope="col">Month</th><th scope="col" class="text-end">Income</th><th scope="col" class="text-end">Expenses</th><th scope="col" class="text-end">Net</th></tr></thead>
+                    <thead><tr><th scope="col">Month</th><th scope="col" class="text-end">Income</th><th scope="col" class="text-end">Expenses</th><th scope="col" class="text-end">Net</th></tr></thead>
                     <tbody>
                     @foreach($months as $i => $mo)
                         @php $net = $mo['income'] - $mo['expenses']; $empty = $mo['income'] == 0 && $mo['expenses'] == 0; @endphp

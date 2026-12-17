@@ -5,6 +5,10 @@ GitHub pull requests. Add an entry to **Unreleased** with every PR.
 
 ## Unreleased
 
+- Reports: "By date received" / "By month due" switch. By month due places paid rent in the
+  month it fell due, so months with no rent recorded stand out even when rent was confirmed
+  late; the CSV follows the choice. Fixed a broken table header tag in the By month card.
+
 - Settings > Owner entities: "This is me" marks the owner that is you personally; the tax
   return page no longer asks you to check those properties (companies are still flagged).
 - Tax return: a year without rent says so instead of "every property is in Cyprus".
