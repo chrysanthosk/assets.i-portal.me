@@ -6,6 +6,7 @@ use App\Models\Asset;
 use App\Models\AssetExpense;
 use App\Models\RentalPayment;
 use App\Support\Fx;
+use App\Support\PortfolioYield;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -31,6 +32,7 @@ class ReportsController extends Controller
             'years' => range(max($firstYear, (int) now()->year - 10), (int) now()->year + 1),
             'base' => Fx::base(),
             'multiCurrency' => $this->usesMultipleCurrencies(),
+            'yield' => PortfolioYield::build($report['rows']),
         ]));
     }
 
@@ -97,11 +99,11 @@ class ReportsController extends Controller
 
         $rows = [];
         foreach (Asset::query()->orderBy('name')->pluck('name', 'id') as $id => $name) {
-            $rows[$id] = ['asset' => $name, 'income' => 0.0, 'expenses' => 0.0, 'net' => 0.0];
+            $rows[$id] = ['asset_id' => $id, 'asset' => $name, 'income' => 0.0, 'expenses' => 0.0, 'net' => 0.0];
         }
         $bucket = function (int $assetId) use (&$rows) {
             if (! isset($rows[$assetId])) {
-                $rows[$assetId] = ['asset' => 'Deleted property #'.$assetId, 'income' => 0.0, 'expenses' => 0.0, 'net' => 0.0];
+                $rows[$assetId] = ['asset_id' => $assetId, 'asset' => 'Deleted property #'.$assetId, 'income' => 0.0, 'expenses' => 0.0, 'net' => 0.0];
             }
 
             return $assetId;

@@ -54,7 +54,7 @@
             <div class="card-header"><i class="bi bi-buildings me-1"></i> Per property</div>
             <div class="card-body p-0 table-responsive">
                 <table class="table table-sm align-middle mb-0">
-                    <th scope="col"ead><tr>
+                    <thead><tr>
                         <th scope="col">Property</th>
                         <th scope="col" class="text-end">Income</th>
                         <th scope="col" class="text-end">Expenses</th>
@@ -100,6 +100,59 @@
                         </tr>
                     @endforeach
                     </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    {{-- Yield --}}
+    @php $pct = fn ($v) => $v === null ? '—' : number_format($v, 2).'%'; $amt = fn ($v) => $v === null ? '—' : number_format($v, 0); @endphp
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex flex-wrap gap-2 align-items-center justify-content-between">
+                <span><i class="bi bi-percent me-1"></i> Yield</span>
+                <small class="text-muted">Gross: rent contracted today for a full year. Net: {{ $year }}'s income minus expenses. In {{ $base }}, whole property.</small>
+            </div>
+            <div class="card-body p-0 table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead><tr>
+                        <th scope="col">Property</th>
+                        <th scope="col" class="text-end">Purchase price</th>
+                        <th scope="col" class="text-end">Valuation</th>
+                        <th scope="col" class="text-end">Rent / year</th>
+                        <th scope="col" class="text-end">Gross on price</th>
+                        <th scope="col" class="text-end">Gross on valuation</th>
+                        <th scope="col" class="text-end">Net {{ $year }}</th>
+                        <th scope="col" class="text-end">Net on price</th>
+                    </tr></thead>
+                    <tbody>
+                    @forelse($yield['rows'] as $y)
+                        <tr>
+                            <td class="fw-medium">{{ $y['asset'] }}</td>
+                            <td class="text-end">{{ $amt($y['price']) }}</td>
+                            <td class="text-end">{{ $amt($y['valuation']) }}@if($y['valued_on'])<span class="text-muted small"> ({{ $y['valued_on'] }})</span>@endif</td>
+                            <td class="text-end">{{ $y['contracted'] > 0 ? $amt($y['contracted']) : '—' }}</td>
+                            <td class="text-end fw-semibold">{{ $y['contracted'] > 0 ? $pct($y['gross_on_price']) : '—' }}</td>
+                            <td class="text-end">{{ $y['contracted'] > 0 ? $pct($y['gross_on_valuation']) : '—' }}</td>
+                            <td class="text-end {{ $y['net'] < 0 ? 'text-danger' : '' }}">{{ $y['net'] != 0 ? $amt($y['net']) : '—' }}</td>
+                            <td class="text-end {{ $y['net'] < 0 ? 'text-danger' : '' }}">{{ $y['net'] != 0 ? $pct($y['net_on_price']) : '—' }}</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="8" class="text-center text-muted py-4">Add purchase prices to the properties to see yields.</td></tr>
+                    @endforelse
+                    </tbody>
+                    @if($yield['rows'])
+                    <tfoot><tr class="fw-semibold">
+                        <td>Portfolio <span class="text-muted small fw-normal">(properties with a price)</span></td>
+                        <td class="text-end">{{ $amt($yield['totals']['price']) }}</td>
+                        <td></td>
+                        <td class="text-end">{{ $amt($yield['totals']['contracted']) }}</td>
+                        <td class="text-end">{{ $pct($yield['totals']['gross_on_price']) }}</td>
+                        <td class="text-end">{{ $pct($yield['totals']['gross_on_valuation']) }}</td>
+                        <td class="text-end">{{ $amt($yield['totals']['net']) }}</td>
+                        <td class="text-end">{{ $pct($yield['totals']['net_on_price']) }}</td>
+                    </tr></tfoot>
+                    @endif
                 </table>
             </div>
         </div>
