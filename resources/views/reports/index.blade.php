@@ -33,8 +33,32 @@
             </select>
         </form>
         <a href="{{ route('reports.export', array_filter(['year' => $year, 'basis' => $basis, 'property' => $property?->id])) }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-download me-1"></i> CSV</a>
-        <a href="{{ route('reports.yearEnd', array_filter(['year' => $year, 'basis' => $basis, 'property' => $property?->id])) }}" class="btn btn-sm btn-outline-secondary"
+        @if($property)
+        <a href="{{ route('reports.yearEnd', ['year' => $year, 'basis' => $basis, 'property' => $property->id]) }}" class="btn btn-sm btn-outline-secondary"
            title="PDF summary, CSV files and receipts in one ZIP"><i class="bi bi-file-earmark-zip me-1"></i> Year-end pack</a>
+        @else
+        <div class="dropdown">
+            <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
+                <i class="bi bi-file-earmark-zip me-1"></i> Year-end pack
+            </button>
+            <form method="GET" action="{{ route('reports.yearEnd') }}" class="dropdown-menu dropdown-menu-end p-3" style="min-width: 250px;">
+                <input type="hidden" name="year" value="{{ $year }}">
+                <input type="hidden" name="basis" value="{{ $basis }}">
+                <input type="hidden" name="pick" value="1">
+                <fieldset>
+                    <legend class="fs-6 fw-semibold mb-2">Properties in</legend>
+                    @foreach($countries as $country => $count)
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="countries[]" value="{{ $country }}" id="packCountry{{ $loop->index }}" @checked(in_array($country, $defaultCountries, true))>
+                            <label class="form-check-label" for="packCountry{{ $loop->index }}">{{ $country }} <span class="text-muted small">({{ $count }})</span></label>
+                        </div>
+                    @endforeach
+                </fieldset>
+                <div class="small text-muted my-2">PDF summary, CSV files and receipts for {{ $year }} in one ZIP.</div>
+                <button class="btn btn-sm btn-primary w-100"><i class="bi bi-download me-1"></i> Download</button>
+            </form>
+        </div>
+        @endif
     </div>
 </div>
 

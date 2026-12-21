@@ -6,12 +6,15 @@ use App\Models\Asset;
 use App\Models\AssetExpense;
 use App\Models\RentalPayment;
 use App\Support\Audit;
+use App\Support\Countries;
 use App\Support\Csv;
 use App\Support\Fx;
 use App\Support\PortfolioYield;
 use App\Support\ProfitAndLoss;
 use App\Support\YearEndPack;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -35,6 +38,8 @@ class ReportsController extends Controller
             'multiCurrency' => $this->usesMultipleCurrencies(),
             'yield' => PortfolioYield::build($report['rows'], $property?->id),
             'property' => $property,
+            'countries' => $countries = array_map('count', Countries::properties()),
+            'defaultCountries' => Countries::default(array_keys($countries)),
             'properties' => Asset::query()->orderBy('name')->pluck('name', 'id'),
             'rentLines' => $property ? ProfitAndLoss::rentLines($year, $basis, $property->id) : null,
             'expenseLines' => $property ? ProfitAndLoss::expenseLines($year, $property->id) : null,
@@ -78,15 +83,28 @@ class ReportsController extends Controller
     }
 
     /** Year-end pack for the accountant: PDF summary, CSV files and receipts in one ZIP. */
-    public function yearEndPack(Request $request): BinaryFileResponse
+    public function yearEndPack(Request $request): BinaryFileResponse|RedirectResponse
     {
         $year = $request->integer('year') ?: (int) now()->year;
         $property = self::property($request);
+        $countries = null;
+        if (! $property) {
+            $available = array_keys(Countries::properties());
+            // The form sends pick=1, so nothing ticked is told apart from a plain link
+            $countries = $request->boolean('pick') || $request->has('countries')
+                ? array_values(array_intersect($available, (array) $request->query('countries', [])))
+                : Countries::default($available);
+            if ($available && ! $countries) {
+                return redirect()->route('reports.index', ['year' => $year, 'basis' => self::basis($request)])
+                    ->with('error', 'Tick at least one country for the year-end pack.');
+            }
+        }
         // Receipts are property documents, so they need the same permission as downloading one
-        $path = YearEndPack::build($year, self::basis($request), $property, $request->user()->can('manage_assets'));
-        Audit::log('report.year_end_pack', $property, null, ['year' => $year]);
+        $path = YearEndPack::build($year, self::basis($request), $property, $request->user()->can('manage_assets'), $countries);
+        Audit::log('report.year_end_pack', $property, null, ['year' => $year, 'countries' => $countries]);
+        $suffix = $property ? "-property-{$property->id}" : rtrim('-'.Str::slug(implode(' ', $countries)), '-');
 
-        return response()->download($path, "year-end-{$year}".($property ? "-property-{$property->id}" : '').'.zip', ['Content-Type' => 'application/zip'])
+        return response()->download($path, "year-end-{$year}{$suffix}.zip", ['Content-Type' => 'application/zip'])
             ->deleteFileAfterSend();
     }
 
