@@ -31,7 +31,8 @@ class YearEndPackTest extends TestCase
 
         $type = AssetType::create(['name' => 'Apartment', 'is_active' => true, 'sort_order' => 1]);
         foreach (['Zeus ΣΥΜΠΛΕΓΜΑ 3' => 1200, 'Athens' => 1000] as $name => $rent) {
-            $a = Asset::create(['name' => $name, 'asset_type_id' => $type->id, 'currency' => 'EUR', 'status' => 'Rented', 'ownership_percentage' => 100, 'purchase_price' => 200000]);
+            $a = Asset::create(['name' => $name, 'asset_type_id' => $type->id, 'currency' => 'EUR', 'status' => 'Rented', 'ownership_percentage' => 100, 'purchase_price' => 200000,
+                'country' => $rent === 1200 ? 'Κύπρος' : 'greece']);
             $r = AssetRental::create(['asset_id' => $a->id, 'tenant_name' => '=Tenant '.$rent, 'agreement_start_date' => '2026-01-01', 'rent_type' => 'Long-term',
                 'is_active' => true, 'payment_schedule' => 'monthly', 'amount' => $rent, 'currency' => 'EUR', 'deposit_amount' => $rent * 2, 'deposit_received_on' => '2026-01-01']);
             RentalPayment::create(['asset_rental_id' => $r->id, 'asset_id' => $a->id, 'due_date' => '2026-03-01', 'period' => '2026-03',
@@ -78,7 +79,7 @@ class YearEndPackTest extends TestCase
 
     public function test_the_pack_holds_the_summary_the_figures_and_the_receipts(): void
     {
-        $files = $this->download(['view_reports', 'manage_assets']);
+        $files = $this->download(['view_reports', 'manage_assets'], ['countries' => ['Cyprus', 'Greece']]);
 
         $this->assertStringStartsWith('%PDF', $files['summary-2026.pdf']);
         $this->assertStringContainsString('TOTAL,2200.00,150.00,2050.00', $files['profit-and-loss.csv']);
@@ -109,5 +110,33 @@ class YearEndPackTest extends TestCase
         $this->assertCount(2, YearEndPack::depositsHeldOn('2026-04-30'));
         $this->assertCount(1, YearEndPack::depositsHeldOn('2026-12-31'));
         $this->assertCount(0, YearEndPack::depositsHeldOn('2025-12-31'));
+    }
+
+    public function test_only_cyprus_is_included_unless_countries_are_chosen(): void
+    {
+        $files = $this->download(['view_reports']);
+        $all = implode('', array_slice($files, 1));
+        $this->assertStringContainsString('TOTAL,1200.00,150.00,1050.00', $files['profit-and-loss.csv']);
+        $this->assertStringNotContainsString('Athens', $all);
+
+        $files = $this->download(['view_reports'], ['pick' => 1, 'countries' => ['Greece']]);
+        $this->assertStringContainsString('TOTAL,1000.00,0.00,1000.00', $files['profit-and-loss.csv']);
+        $this->assertStringNotContainsString('Zeus', implode('', array_slice($files, 1)));
+
+        $user = User::factory()->create();
+        $user->givePermissionTo('view_reports');
+        foreach ([['pick' => 1], ['countries' => ['Atlantis']]] as $query) {
+            $this->actingAs($user)->get(route('reports.yearEnd', $query))->assertRedirect()->assertSessionHas('error');
+        }
+        $html = $this->actingAs($user)->get(route('reports.index', ['year' => 2026]))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/value="Cyprus"[^>]*checked/', $html);
+        $this->assertDoesNotMatchRegularExpression('/value="Greece"[^>]*checked/', $html);
+    }
+
+    public function test_without_cyprus_properties_everything_is_included(): void
+    {
+        Asset::query()->update(['country' => null]);
+        $files = $this->download(['view_reports']);
+        $this->assertStringContainsString('TOTAL,2200.00', $files['profit-and-loss.csv']);
     }
 }

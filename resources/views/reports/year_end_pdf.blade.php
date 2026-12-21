@@ -27,7 +27,7 @@
 <body>
     <h1>Year-end summary {{ $year }}</h1>
     <div class="muted">
-        {{ $property ? $property->name.'. ' : '' }}Amounts in {{ $base }}. Rent is counted {{ $basis === 'due' ? 'in the month it was due' : 'on the date it was received' }}.
+        {{ $property ? $property->name.'. ' : '' }}{{ $countries ? 'Properties in: '.implode(', ', $countries).'. ' : '' }}Amounts in {{ $base }}. Rent is counted {{ $basis === 'due' ? 'in the month it was due' : 'on the date it was received' }}.
         Prepared {{ now()->format('d/m/Y') }}.
     </div>
     @if($report['unknownCurrencies'])

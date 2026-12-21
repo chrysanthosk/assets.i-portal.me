@@ -18,7 +18,7 @@ class PortfolioYield
      * @param  array<int, array{asset_id?: int, income: float, expenses: float, net: float}>  $reportRows  ReportsController rows
      * @return array{rows: array<int, array<string, mixed>>, totals: array<string, float|null>}
      */
-    public static function build(array $reportRows, ?int $assetId = null): array
+    public static function build(array $reportRows, int|array|null $assets = null): array
     {
         $byAsset = collect($reportRows)->filter(fn ($r) => isset($r['asset_id']))->keyBy('asset_id');
 
@@ -31,7 +31,7 @@ class PortfolioYield
 
         $rows = [];
         $sum = ['price' => 0.0, 'valuation' => 0.0, 'contracted' => 0.0, 'contracted_valued' => 0.0, 'net' => 0.0];
-        foreach (Asset::query()->when($assetId, fn ($q) => $q->whereKey($assetId))->orderBy('name')->get() as $a) {
+        foreach (Asset::query()->when($assets !== null, fn ($q) => $q->whereKey((array) $assets))->orderBy('name')->get() as $a) {
             $price = (float) $a->purchase_price > 0 ? Fx::toBase((float) $a->purchase_price, $a->currency ?: Fx::base()) : null;
             [$valuation, $valuedOn] = self::latestValuation($a);
             $rent = (float) ($contracted[$a->id] ?? 0);

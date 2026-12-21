@@ -19,14 +19,21 @@ use ZipArchive;
  */
 class YearEndPack
 {
-    /** @return string path of a temporary ZIP; the caller deletes it */
-    public static function build(int $year, string $basis, ?Asset $property, bool $withReceipts): string
+    /**
+     * @param  array<int, string>|null  $countries  only properties there (Countries labels); null for all
+     * @return string path of a temporary ZIP; the caller deletes it
+     */
+    public static function build(int $year, string $basis, ?Asset $property, bool $withReceipts, ?array $countries = null): string
     {
-        $report = ProfitAndLoss::build($year, $basis, $property?->id);
-        $rent = ProfitAndLoss::rentLines($year, $basis, $property?->id);
-        $expenses = ProfitAndLoss::expenseLines($year, $property?->id);
+        $assets = $property?->id;
+        if (! $property && $countries !== null) {
+            $assets = array_merge(...array_values(array_intersect_key(Countries::properties(), array_flip($countries))));
+        }
+        $report = ProfitAndLoss::build($year, $basis, $assets);
+        $rent = ProfitAndLoss::rentLines($year, $basis, $assets);
+        $expenses = ProfitAndLoss::expenseLines($year, $assets);
         $asOf = min(now()->toDateString(), "{$year}-12-31");
-        $deposits = self::depositsHeldOn($asOf, $property?->id);
+        $deposits = self::depositsHeldOn($asOf, $assets);
         $receipts = self::receipts($expenses, $withReceipts);
         $base = Fx::base();
 
@@ -37,8 +44,8 @@ class YearEndPack
         }
 
         $zip->addFromString("summary-{$year}.pdf", self::pdf([
-            'year' => $year, 'basis' => $basis, 'property' => $property, 'base' => $base, 'report' => $report,
-            'yield' => PortfolioYield::build($report['rows'], $property?->id),
+            'year' => $year, 'basis' => $basis, 'property' => $property, 'countries' => $property ? null : $countries, 'base' => $base, 'report' => $report,
+            'yield' => PortfolioYield::build($report['rows'], $assets),
             'deposits' => $deposits, 'depositsAsOf' => $asOf,
             'expensesByCategory' => $expenses->groupBy('category')
                 ->map(fn ($rows) => $rows->sum(fn (AssetExpense $e) => Fx::toBase((float) $e->amount, $e->currency)))->sortDesc(),
@@ -84,10 +91,10 @@ class YearEndPack
      *
      * @return Collection<int, AssetRental>
      */
-    public static function depositsHeldOn(string $date, ?int $assetId = null): Collection
+    public static function depositsHeldOn(string $date, int|array|null $assets = null): Collection
     {
         return AssetRental::query()->with('asset')->where('deposit_amount', '>', 0)
-            ->when($assetId, fn ($q) => $q->where('asset_id', $assetId))->get()
+            ->when($assets !== null, fn ($q) => $q->whereIn('asset_id', (array) $assets))->get()
             ->filter(fn (AssetRental $r) => ($r->deposit_received_on ?? $r->agreement_start_date)?->toDateString() <= $date
                 && (! $r->deposit_returned_on || $r->deposit_returned_on->toDateString() > $date))
             ->sortBy(fn (AssetRental $r) => $r->asset?->name)->values();

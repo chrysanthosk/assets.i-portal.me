@@ -17,16 +17,17 @@ class ProfitAndLoss
 
     /**
      * Per-asset realized income (paid payments) minus expenses for the year,
-     * all converted to the base currency. Limited to one property when $assetId is given.
+     * all converted to the base currency. Limited to a property id, or a
+     * list of them, when $assets is given (an empty list is none, null is all).
      *
      * @return array{rows: array<int, array{asset:string,income:float,expenses:float,net:float}>, totals: array{income:float,expenses:float,net:float}, unknownCurrencies: array<int,string>}
      */
-    public static function build(int $year, string $basis = self::BASIS_RECEIVED, ?int $assetId = null): array
+    public static function build(int $year, string $basis = self::BASIS_RECEIVED, int|array|null $assets = null): array
     {
-        $inYear = fn ($q, string $column) => self::inYear($q, $column, $year, $assetId);
+        $inYear = fn ($q, string $column) => self::inYear($q, $column, $year, $assets);
 
         $rows = [];
-        foreach (Asset::query()->when($assetId, fn ($q) => $q->whereKey($assetId))->orderBy('name')->pluck('name', 'id') as $id => $name) {
+        foreach (Asset::query()->when($assets !== null, fn ($q) => $q->whereKey((array) $assets))->orderBy('name')->pluck('name', 'id') as $id => $name) {
             $rows[$id] = ['asset_id' => $id, 'asset' => $name, 'income' => 0.0, 'expenses' => 0.0, 'net' => 0.0];
         }
         $bucket = function (int $assetId) use (&$rows) {
@@ -104,12 +105,12 @@ class ProfitAndLoss
      *
      * @return Collection<int, RentalPayment>
      */
-    public static function rentLines(int $year, string $basis = self::BASIS_RECEIVED, ?int $assetId = null): Collection
+    public static function rentLines(int $year, string $basis = self::BASIS_RECEIVED, int|array|null $assets = null): Collection
     {
         $column = self::dateColumn($basis);
 
         return RentalPayment::query()->with(['asset', 'rental.tenant'])->where('status', RentalPayment::STATUS_PAID)
-            ->tap(fn ($q) => self::inYear($q, $column, $year, $assetId))->orderBy($column)->orderBy('id')->get();
+            ->tap(fn ($q) => self::inYear($q, $column, $year, $assets))->orderBy($column)->orderBy('id')->get();
     }
 
     /**
@@ -117,10 +118,10 @@ class ProfitAndLoss
      *
      * @return Collection<int, AssetExpense>
      */
-    public static function expenseLines(int $year, ?int $assetId = null): Collection
+    public static function expenseLines(int $year, int|array|null $assets = null): Collection
     {
         return AssetExpense::query()->with(['asset', 'document'])
-            ->tap(fn ($q) => self::inYear($q, 'spent_on', $year, $assetId))->orderBy('spent_on')->orderBy('id')->get();
+            ->tap(fn ($q) => self::inYear($q, 'spent_on', $year, $assets))->orderBy('spent_on')->orderBy('id')->get();
     }
 
     private static function dateColumn(string $basis): string
@@ -133,9 +134,9 @@ class ProfitAndLoss
      * and due_date indexes. Half-open [1 Jan, next 1 Jan): also right when a driver stores
      * dates as "Y-m-d 00:00:00" (SQLite), where "<= Y-12-31" would drop 31 December.
      */
-    private static function inYear($query, string $column, int $year, ?int $assetId)
+    private static function inYear($query, string $column, int $year, int|array|null $assets)
     {
         return $query->where($column, '>=', "{$year}-01-01")->where($column, '<', ($year + 1).'-01-01')
-            ->when($assetId, fn ($q) => $q->where('asset_id', $assetId));
+            ->when($assets !== null, fn ($q) => $q->whereIn('asset_id', (array) $assets));
     }
 }
