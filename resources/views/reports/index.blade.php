@@ -11,8 +11,8 @@
         <h1>Profit &amp; loss {{ $year }}</h1>
         <div class="sub">@if($property)<a href="{{ route('assets.show', $property) }}">{{ $property->name }}</a>. @endif{{ $basis === 'due' ? 'Rent received, placed in the month it was due,' : 'Rent actually received' }} minus expenses{{ $multiCurrency ? ', converted to '.$base : '' }}.</div>
     </div>
-    <div class="d-flex gap-2 align-items-center flex-wrap">
-        <form method="GET" action="{{ route('reports.index') }}" class="d-flex gap-2 align-items-center flex-wrap">
+    <div class="d-flex gap-2 align-items-center flex-wrap min-w-0 mw-100">
+        <form method="GET" action="{{ route('reports.index') }}" class="d-flex gap-2 align-items-center flex-wrap min-w-0 mw-100">
             <label class="visually-hidden" for="reportProperty">Property</label>
             <select id="reportProperty" name="property" class="form-select form-select-sm w-auto mw-100" onchange="this.form.submit()">
                 <option value="">All properties</option>
@@ -56,6 +56,7 @@
 </div>
 
 <div class="row g-3">
+    @unless($property)
     <div class="col-xl-7">
         <div class="card h-100">
             <div class="card-header"><i class="bi bi-buildings me-1"></i> Per property</div>
@@ -90,6 +91,8 @@
         </div>
     </div>
 
+    @endunless
+
     <div class="col-xl-5">
         <div class="card h-100">
             <div class="card-header"><i class="bi bi-calendar3 me-1"></i> By month</div>
@@ -113,7 +116,7 @@
     </div>
 
     @if($property)
-    <div class="col-xl-6">
+    <div class="col-xl-7">
         <div class="card h-100">
             <div class="card-header"><i class="bi bi-cash-coin me-1"></i> Rent received</div>
             <div class="card-body p-0 table-responsive">
@@ -135,7 +138,7 @@
             </div>
         </div>
     </div>
-    <div class="col-xl-6">
+    <div class="col-12">
         <div class="card h-100">
             <div class="card-header"><i class="bi bi-receipt me-1"></i> Expenses</div>
             <div class="card-body p-0 table-responsive">
