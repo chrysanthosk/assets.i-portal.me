@@ -9,23 +9,30 @@
 <div class="page-head">
     <div>
         <h1>Profit &amp; loss {{ $year }}</h1>
-        <div class="sub">{{ $basis === 'due' ? 'Rent received, placed in the month it was due,' : 'Rent actually received' }} minus expenses{{ $multiCurrency ? ', converted to '.$base : '' }}.</div>
+        <div class="sub">@if($property)<a href="{{ route('assets.show', $property) }}">{{ $property->name }}</a>. @endif{{ $basis === 'due' ? 'Rent received, placed in the month it was due,' : 'Rent actually received' }} minus expenses{{ $multiCurrency ? ', converted to '.$base : '' }}.</div>
     </div>
-    <div class="d-flex gap-2 align-items-center flex-wrap">
-        <form method="GET" action="{{ route('reports.index') }}" class="d-flex gap-2 align-items-center">
+    <div class="d-flex gap-2 align-items-center flex-wrap min-w-0 mw-100">
+        <form method="GET" action="{{ route('reports.index') }}" class="d-flex gap-2 align-items-center flex-wrap min-w-0 mw-100">
+            <label class="visually-hidden" for="reportProperty">Property</label>
+            <select id="reportProperty" name="property" class="form-select form-select-sm w-auto mw-100" onchange="this.form.submit()">
+                <option value="">All properties</option>
+                @foreach($properties as $id => $name)
+                    <option value="{{ $id }}" @selected($property?->id === $id)>{{ \Illuminate\Support\Str::limit($name, 45) }}</option>
+                @endforeach
+            </select>
             <label class="text-muted small mb-0" for="reportYear">Year</label>
-            <select id="reportYear" name="year" class="form-select form-select-sm" onchange="this.form.submit()">
+            <select id="reportYear" name="year" class="form-select form-select-sm w-auto" onchange="this.form.submit()">
                 @foreach($years as $y)
                     <option value="{{ $y }}" @selected($y === $year)>{{ $y }}</option>
                 @endforeach
             </select>
             <label class="visually-hidden" for="reportBasis">Count rent by</label>
-            <select id="reportBasis" name="basis" class="form-select form-select-sm" onchange="this.form.submit()">
+            <select id="reportBasis" name="basis" class="form-select form-select-sm w-auto" onchange="this.form.submit()">
                 <option value="received" @selected($basis !== 'due')>By date received</option>
                 <option value="due" @selected($basis === 'due')>By month due</option>
             </select>
         </form>
-        <a href="{{ route('reports.export', ['year' => $year, 'basis' => $basis]) }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-download me-1"></i> CSV</a>
+        <a href="{{ route('reports.export', array_filter(['year' => $year, 'basis' => $basis, 'property' => $property?->id])) }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-download me-1"></i> CSV</a>
     </div>
 </div>
 
@@ -49,6 +56,7 @@
 </div>
 
 <div class="row g-3">
+    @unless($property)
     <div class="col-xl-7">
         <div class="card h-100">
             <div class="card-header"><i class="bi bi-buildings me-1"></i> Per property</div>
@@ -63,7 +71,7 @@
                     <tbody>
                     @forelse($rows as $row)
                         <tr>
-                            <td class="fw-medium">{{ $row['asset'] }}</td>
+                            <td class="fw-medium">@if(! $property && $properties->has($row['asset_id']))<a href="{{ route('reports.index', ['year' => $year, 'basis' => $basis, 'property' => $row['asset_id']]) }}">{{ $row['asset'] }}</a>@else{{ $row['asset'] }}@endif</td>
                             <td class="text-end">{{ number_format($row['income'], 2) }}</td>
                             <td class="text-end">{{ number_format($row['expenses'], 2) }}</td>
                             <td class="text-end fw-semibold {{ $row['net'] < 0 ? 'text-danger' : '' }}">{{ number_format($row['net'], 2) }}</td>
@@ -82,6 +90,8 @@
             </div>
         </div>
     </div>
+
+    @endunless
 
     <div class="col-xl-5">
         <div class="card h-100">
@@ -104,6 +114,53 @@
             </div>
         </div>
     </div>
+
+    @if($property)
+    <div class="col-xl-7">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-cash-coin me-1"></i> Rent received</div>
+            <div class="card-body p-0 table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead><tr><th scope="col">For</th><th scope="col">Tenant</th><th scope="col">Received</th><th scope="col" class="text-end">Amount</th></tr></thead>
+                    <tbody>
+                    @forelse($rentLines as $p)
+                        <tr>
+                            <td>{{ $p->periodLabel() }}</td>
+                            <td>{{ $p->tenantName() ?? '—' }}</td>
+                            <td class="text-nowrap">{{ $p->paid_date?->format('d M Y') ?? '—' }}</td>
+                            <td class="text-end text-nowrap">{{ $p->currency }} {{ number_format((float) $p->amount, 2) }}</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="4" class="text-center text-muted py-4">No rent for {{ $year }}.</td></tr>
+                    @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-12">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-receipt me-1"></i> Expenses</div>
+            <div class="card-body p-0 table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead><tr><th scope="col">Date</th><th scope="col">Category</th><th scope="col">Details</th><th scope="col" class="text-end">Amount</th></tr></thead>
+                    <tbody>
+                    @forelse($expenseLines as $e)
+                        <tr>
+                            <td class="text-nowrap">{{ $e->spent_on->format('d M Y') }}</td>
+                            <td>{{ $e->category }}</td>
+                            <td>{{ implode(' · ', array_filter([$e->vendor, $e->description])) ?: '—' }}</td>
+                            <td class="text-end text-nowrap">{{ $e->currency }} {{ number_format((float) $e->amount, 2) }}</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="4" class="text-center text-muted py-4">No expenses in {{ $year }}.</td></tr>
+                    @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    @endif
 
     {{-- Yield --}}
     @php $pct = fn ($v) => $v === null ? '—' : number_format($v, 2).'%'; $amt = fn ($v) => $v === null ? '—' : number_format($v, 0); @endphp
@@ -141,7 +198,7 @@
                         <tr><td colspan="8" class="text-center text-muted py-4">Add purchase prices to the properties to see yields.</td></tr>
                     @endforelse
                     </tbody>
-                    @if($yield['rows'])
+                    @if($yield['rows'] && ! $property)
                     <tfoot><tr class="fw-semibold">
                         <td>Portfolio <span class="text-muted small fw-normal">(properties with a price)</span></td>
                         <td class="text-end">{{ $amt($yield['totals']['price']) }}</td>
