@@ -67,7 +67,7 @@ class AgreementReminders
                 $per = $r->isInstallments() ? ' a year' : ' a month';
                 $items->push(self::item('increase', $next, $r,
                     'Rent increase of '.rtrim(rtrim(number_format($pct, 2), '0'), '.').'% from '.$next->format('d/m/Y'),
-                    $r->currency.' '.number_format($amount, 2).' → '.number_format(round($amount * (1 + $pct / 100), 2), 2).$per.'. Update the amount on the agreement when it applies.'));
+                    $r->currency.' '.number_format($amount, 2).' → '.number_format(round($amount * (1 + $pct / 100), 2), 2).$per.($next->lte($today) ? '. Apply it on the agreement.' : '. You can apply it on the agreement from that day.')));
             }
 
             // An agreement about to renew (before the morning run) has not ended
@@ -82,7 +82,7 @@ class AgreementReminders
         return $items->sortBy(fn ($i) => $i['date']->timestamp)->values();
     }
 
-    /** First increase date on or after $from: start + n × every months (n ≥ 1). */
+    /** First increase date on or after $from that was not applied yet: start + n × every months (n ≥ 1). */
     public static function nextIncrease(AssetRental $r, CarbonInterface $from): ?CarbonInterface
     {
         $every = (int) $r->rent_increase_every_months;
@@ -91,7 +91,7 @@ class AgreementReminders
         }
         for ($n = 1; $n <= 100; $n++) {
             $d = $r->agreement_start_date->copy()->addMonthsNoOverflow($n * $every);
-            if ($d->gte($from)) {
+            if ($d->gte($from) && (! $r->rent_increased_on || $d->gt($r->rent_increased_on))) {
                 return $d;
             }
         }

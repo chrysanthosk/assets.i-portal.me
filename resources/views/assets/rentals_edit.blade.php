@@ -4,6 +4,31 @@
 <div class="row">
     <div class="col-12 col-lg-8">
 
+        @if($increaseDue = \App\Support\RentIncrease::due($rental))
+        <div class="card mb-3">
+            <div class="card-header"><i class="bi bi-graph-up-arrow me-1"></i> Rent increase due {{ $increaseDue->format('d/m/Y') }}</div>
+            <div class="card-body">
+                <p class="mb-2">
+                    The contract allows {{ rtrim(rtrim(number_format((float) $rental->rent_increase_pct, 2), '0'), '.') }}% on
+                    {{ $rental->currency }} {{ number_format((float) $rental->amount, 2) }}{{ $rental->isInstallments() ? ' a year' : ' a month' }}.
+                    Open payments from that date get the new amount; earlier ones keep theirs.
+                </p>
+                <form method="POST" action="{{ route('assets.rentals.increase', $rental) }}" class="row g-2 align-items-end">
+                    @csrf
+                    <div class="col-sm-6">
+                        <label class="form-label" for="newAmount">New amount ({{ $rental->currency }}{{ $rental->isInstallments() ? ', year total' : ', per month' }})</label>
+                        <input id="newAmount" type="number" step="0.01" min="0.01" name="new_amount" required
+                               value="{{ old('new_amount', number_format(\App\Support\RentIncrease::proposed($rental), 2, '.', '')) }}"
+                               class="form-control @error('new_amount', 'increase') is-invalid @enderror">
+                        @error('new_amount', 'increase') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                    </div>
+                    <div class="col-sm-auto"><button class="btn btn-primary">Apply increase</button></div>
+                    <div class="col-12 form-text">Change it if part of the amount does not increase, such as communal charges.</div>
+                </form>
+            </div>
+        </div>
+        @endif
+
         <div class="card">
             <div class="card-header d-flex flex-wrap gap-2 align-items-center justify-content-between">
                 <div>

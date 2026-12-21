@@ -5,6 +5,8 @@ GitHub pull requests. Add an entry to **Unreleased** with every PR.
 
 ## Unreleased
 
+- Agreements: when a contractual rent increase falls due, "Apply increase" on the agreement sets the
+  new rent (prefilled from the percentage, editable) and updates the open payments from that date.
 - Agreements that renew automatically now do: on the renewal day the end date moves on a year, so
   rent keeps being expected. The stored contract's expiry moves with it, the change is in the audit
   log and "Renewed to …" shows on the dashboard for 30 days. Untick "Renews automatically" to stop it.
