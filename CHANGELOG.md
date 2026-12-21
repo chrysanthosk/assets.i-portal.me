@@ -5,6 +5,8 @@ GitHub pull requests. Add an entry to **Unreleased** with every PR.
 
 ## Unreleased
 
+- Security updates: all PHP and npm packages moved to current releases within their version limits
+  (Laravel 13.48, Symfony 8.2, Guzzle 8.8, Vite). `composer audit` and `npm audit` are clean.
 - Reports > Year-end pack: one ZIP per year for the accountant with a PDF summary (profit and loss,
   months, expense categories, deposits held, yield), CSV files and the receipts. For the portfolio
   or one property. Adds `dompdf/dompdf`.
