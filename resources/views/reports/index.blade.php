@@ -33,6 +33,8 @@
             </select>
         </form>
         <a href="{{ route('reports.export', array_filter(['year' => $year, 'basis' => $basis, 'property' => $property?->id])) }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-download me-1"></i> CSV</a>
+        <a href="{{ route('reports.yearEnd', array_filter(['year' => $year, 'basis' => $basis, 'property' => $property?->id])) }}" class="btn btn-sm btn-outline-secondary"
+           title="PDF summary, CSV files and receipts in one ZIP"><i class="bi bi-file-earmark-zip me-1"></i> Year-end pack</a>
     </div>
 </div>
 
