@@ -5,6 +5,8 @@ GitHub pull requests. Add an entry to **Unreleased** with every PR.
 
 ## Unreleased
 
+- Reports: choose one property (or click it in the table) to see its own figures by month, yield,
+  and every rent payment and expense behind them. The CSV then lists those lines.
 - Agreements: when a contractual rent increase falls due, "Apply increase" on the agreement sets the
   new rent (prefilled from the percentage, editable) and updates the open payments from that date.
 - Agreements that renew automatically now do: on the renewal day the end date moves on a year, so

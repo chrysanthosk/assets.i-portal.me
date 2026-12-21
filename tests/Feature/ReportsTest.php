@@ -184,4 +184,36 @@ class ReportsTest extends TestCase
         $this->get('/reports')->assertRedirect('/login');
         $this->actingAs(User::factory()->create())->get('/reports')->assertForbidden();
     }
+
+    public function test_a_report_can_be_limited_to_one_property(): void
+    {
+        $type = AssetType::create(['name' => 'Apartment', 'is_active' => true, 'sort_order' => 1]);
+        $make = function (string $name, float $rent, float $cost) use ($type) {
+            $a = Asset::create(['name' => $name, 'asset_type_id' => $type->id, 'currency' => 'EUR', 'status' => 'Rented', 'ownership_percentage' => 100]);
+            $r = AssetRental::create(['asset_id' => $a->id, 'tenant_name' => 'Tenant of '.$name, 'agreement_start_date' => '2026-01-01',
+                'rent_type' => 'Long-term', 'is_active' => true, 'payment_schedule' => 'monthly', 'amount' => $rent, 'currency' => 'EUR']);
+            RentalPayment::create(['asset_rental_id' => $r->id, 'asset_id' => $a->id, 'due_date' => '2026-03-01', 'period' => '2026-03',
+                'amount' => $rent, 'currency' => 'EUR', 'status' => 'paid', 'paid_date' => '2026-03-04']);
+            AssetExpense::create(['asset_id' => $a->id, 'spent_on' => '2026-05-02', 'category' => 'Repairs', 'amount' => $cost, 'currency' => 'EUR', 'vendor' => 'Plumber of '.$name]);
+
+            return $a;
+        };
+        $zeus = $make('Zeus', 1200, 100);
+        $make('Athens', 1000, 50);
+        $user = $this->userWith('view_reports');
+
+        $this->actingAs($user)->get(route('reports.index', ['year' => 2026]))->assertOk()
+            ->assertSee('2,200.00')->assertDontSee('Plumber of Zeus');
+        $this->actingAs($user)->get(route('reports.index', ['year' => 2026, 'property' => $zeus->id]))->assertOk()
+            ->assertSee('Tenant of Zeus')->assertSee('Plumber of Zeus')->assertSee('1,100.00')
+            ->assertDontSee('Tenant of Athens')->assertDontSee('2,200.00');
+
+        $csv = $this->actingAs($user)->get(route('reports.export', ['year' => 2026, 'property' => $zeus->id]))->assertOk()->streamedContent();
+        $this->assertStringContainsString('Zeus,2026-03-04,Rent,"March 2026","Tenant of Zeus",EUR,1200.00,1200.00', $csv);
+        $this->assertStringContainsString('Repairs,"Plumber of Zeus",EUR,-100.00,-100.00', $csv);
+        $this->assertStringContainsString('NET,,,,,,,1100.00', $csv);
+        $this->assertStringNotContainsString('Athens', $csv);
+
+        $this->actingAs($user)->get(route('reports.index', ['property' => 9999]))->assertNotFound();
+    }
 }
