@@ -5,6 +5,9 @@ GitHub pull requests. Add an entry to **Unreleased** with every PR.
 
 ## Unreleased
 
+- Reports > Year-end pack: one ZIP per year for the accountant with a PDF summary (profit and loss,
+  months, expense categories, deposits held, yield), CSV files and the receipts. For the portfolio
+  or one property. Adds `dompdf/dompdf`.
 - Reports: choose one property (or click it in the table) to see its own figures by month, yield,
   and every rent payment and expense behind them. The CSV then lists those lines.
 - Agreements: when a contractual rent increase falls due, "Apply increase" on the agreement sets the

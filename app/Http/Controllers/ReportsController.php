@@ -5,10 +5,14 @@ namespace App\Http\Controllers;
 use App\Models\Asset;
 use App\Models\AssetExpense;
 use App\Models\RentalPayment;
+use App\Support\Audit;
+use App\Support\Csv;
 use App\Support\Fx;
 use App\Support\PortfolioYield;
 use App\Support\ProfitAndLoss;
+use App\Support\YearEndPack;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ReportsController extends Controller
@@ -51,15 +55,15 @@ class ReportsController extends Controller
 
         return response()->streamDownload(function () use ($report, $base) {
             $out = fopen('php://output', 'w');
-            fputcsv($out, ['Asset', "Income ({$base})", "Expenses ({$base})", "Net ({$base})"]);
+            fputcsv($out, ['Asset', "Income ({$base})", "Expenses ({$base})", "Net ({$base})"], escape: '');
 
             foreach ($report['rows'] as $row) {
                 fputcsv($out, [
-                    self::csvText($row['asset']),
+                    Csv::text($row['asset']),
                     number_format($row['income'], 2, '.', ''),
                     number_format($row['expenses'], 2, '.', ''),
                     number_format($row['net'], 2, '.', ''),
-                ]);
+                ], escape: '');
             }
 
             fputcsv($out, [
@@ -67,10 +71,23 @@ class ReportsController extends Controller
                 number_format($report['totals']['income'], 2, '.', ''),
                 number_format($report['totals']['expenses'], 2, '.', ''),
                 number_format($report['totals']['net'], 2, '.', ''),
-            ]);
+            ], escape: '');
 
             fclose($out);
         }, $filename, ['Content-Type' => 'text/csv']);
+    }
+
+    /** Year-end pack for the accountant: PDF summary, CSV files and receipts in one ZIP. */
+    public function yearEndPack(Request $request): BinaryFileResponse
+    {
+        $year = $request->integer('year') ?: (int) now()->year;
+        $property = self::property($request);
+        // Receipts are property documents, so they need the same permission as downloading one
+        $path = YearEndPack::build($year, self::basis($request), $property, $request->user()->can('manage_assets'));
+        Audit::log('report.year_end_pack', $property, null, ['year' => $year]);
+
+        return response()->download($path, "year-end-{$year}".($property ? "-property-{$property->id}" : '').'.zip', ['Content-Type' => 'application/zip'])
+            ->deleteFileAfterSend();
     }
 
     /** One property's CSV: every rent payment and expense behind its figures. */
@@ -85,18 +102,18 @@ class ReportsController extends Controller
         return response()->streamDownload(function () use ($property, $rent, $expenses, $totals, $base) {
             $n = fn (float $v) => number_format($v, 2, '.', '');
             $out = fopen('php://output', 'w');
-            fputcsv($out, ['Property', 'Date', 'Type', 'Description', 'Who', 'Currency', 'Amount', "Amount ({$base})"]);
+            fputcsv($out, ['Property', 'Date', 'Type', 'Description', 'Who', 'Currency', 'Amount', "Amount ({$base})"], escape: '');
             foreach ($rent as $p) {
-                fputcsv($out, [self::csvText($property->name), $p->paid_date?->toDateString() ?? $p->due_date?->toDateString(), 'Rent',
-                    self::csvText($p->periodLabel()), self::csvText($p->tenantName()), $p->currency, $n((float) $p->amount),
-                    $n(Fx::toBase((float) $p->amount, $p->currency))]);
+                fputcsv($out, [Csv::text($property->name), $p->paid_date?->toDateString() ?? $p->due_date?->toDateString(), 'Rent',
+                    Csv::text($p->periodLabel()), Csv::text($p->tenantName()), $p->currency, $n((float) $p->amount),
+                    $n(Fx::toBase((float) $p->amount, $p->currency))], escape: '');
             }
             foreach ($expenses as $e) {
-                fputcsv($out, [self::csvText($property->name), $e->spent_on->toDateString(), 'Expense',
-                    self::csvText(implode(': ', array_filter([$e->category, $e->description]))), self::csvText($e->vendor), $e->currency,
-                    $n(-(float) $e->amount), $n(-Fx::toBase((float) $e->amount, $e->currency))]);
+                fputcsv($out, [Csv::text($property->name), $e->spent_on->toDateString(), 'Expense',
+                    Csv::text(implode(': ', array_filter([$e->category, $e->description]))), Csv::text($e->vendor), $e->currency,
+                    $n(-(float) $e->amount), $n(-Fx::toBase((float) $e->amount, $e->currency))], escape: '');
             }
-            fputcsv($out, ['NET', '', '', '', '', '', '', $n($totals['net'])]);
+            fputcsv($out, ['NET', '', '', '', '', '', '', $n($totals['net'])], escape: '');
             fclose($out);
         }, $filename, ['Content-Type' => 'text/csv']);
     }
@@ -119,16 +136,5 @@ class ReportsController extends Controller
     private static function basis(Request $request): string
     {
         return $request->query('basis') === ProfitAndLoss::BASIS_DUE ? ProfitAndLoss::BASIS_DUE : ProfitAndLoss::BASIS_RECEIVED;
-    }
-
-    /**
-     * A property name opening with = + - @ (or tab/CR) would run as a formula when the
-     * CSV is opened in Excel or Sheets; a leading apostrophe keeps it plain text.
-     */
-    private static function csvText(?string $value): string
-    {
-        $value = (string) $value;
-
-        return preg_match('/^[=+\-@\t\r]/', $value) ? "'".$value : $value;
     }
 }

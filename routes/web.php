@@ -140,6 +140,7 @@ Route::middleware(['auth', '2fa'])->group(function () {
     Route::middleware('permission:view_reports')->group(function () {
         Route::get('/reports', [ReportsController::class, 'index'])->name('reports.index');
         Route::get('/reports/export', [ReportsController::class, 'exportCsv'])->name('reports.export');
+        Route::get('/reports/year-end', [ReportsController::class, 'yearEndPack'])->name('reports.yearEnd');
     });
 
     // --------------------
