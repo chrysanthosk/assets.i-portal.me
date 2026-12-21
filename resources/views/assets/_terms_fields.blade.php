@@ -17,6 +17,7 @@
                @checked((int) old('renews_automatically', $rental?->renews_automatically ? 1 : 0) === 1)>
         <label class="form-check-label" for="{{ $tid }}_renews">Renews automatically</label>
     </div>
+    <div class="form-text">The end date moves on a year when the term is over.</div>
 </div>
 <div class="col-md-3">
     <label class="form-label" for="{{ $tid }}_notice">Notice (months)</label>

@@ -128,6 +128,9 @@ attaches the app to the reverse proxy network).
   the portal default), shifted a month when `paid_in_arrears`, never before the agreement
   start. Instalments: `period = YYYY-MM#n` for each instalment whose month matches, with
   its `label`; amounts may be 0 (commission to fill in later).
+- `renewDue()` runs before it (and before the "Generate" button): active agreements with
+  `renews_automatically` whose end date has passed move on a year (`renewed_on` = first day of
+  the new term), with the matching Contract document's expiry.
 - `backfill($rental)` walks from the start of the year (or the agreement start) to today;
   called on agreement create/update, contract import, and by the Rent check "Generate"
   button (`backfillAll`). `reconcile($rental, $old)` runs on update: pending generated rows
