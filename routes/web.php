@@ -201,6 +201,10 @@ Route::middleware(['auth', '2fa'])->group(function () {
             ->name('rentals.update')
             ->middleware('permission:manage_asset_rentals');
 
+        Route::post('/rentals/{rental}/increase', [AssetRentalsController::class, 'applyIncrease'])
+            ->name('rentals.increase')
+            ->middleware('permission:manage_asset_rentals');
+
         Route::delete('/rentals/{rental}', [AssetRentalsController::class, 'destroy'])
             ->name('rentals.destroy')
             ->middleware('permission:manage_asset_rentals');

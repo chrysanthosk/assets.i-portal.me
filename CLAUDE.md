@@ -131,6 +131,9 @@ attaches the app to the reverse proxy network).
 - `renewDue()` runs before it (and before the "Generate" button): active agreements with
   `renews_automatically` whose end date has passed move on a year (`renewed_on` = first day of
   the new term), with the matching Contract document's expiry.
+- `RentIncrease::apply()` (button on the agreement, from the day a contractual increase falls due)
+  sets the new amount and re-prices open payments from that date, reminded ones included;
+  `rent_increased_on` stops it applying twice.
 - `backfill($rental)` walks from the start of the year (or the agreement start) to today;
   called on agreement create/update, contract import, and by the Rent check "Generate"
   button (`backfillAll`). `reconcile($rental, $old)` runs on update: pending generated rows

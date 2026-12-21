@@ -7,6 +7,7 @@ use App\Models\AssetRental;
 use App\Models\Tenant;
 use App\Support\AgreementReminders;
 use App\Support\Audit;
+use App\Support\RentIncrease;
 use App\Support\RentSchedule;
 use Illuminate\Http\Request;
 
@@ -60,7 +61,12 @@ class AssetRentalsController extends Controller
     public function update(Request $request, AssetRental $rental)
     {
         $old = $rental->toArray();
+        $increase = RentIncrease::due($rental);
         $this->persist($request, $rental);
+        // Rent raised by hand while an increase was waiting: that was the increase
+        if ($increase && (float) $rental->amount > (float) $old['amount']) {
+            $rental->update(['rent_increased_on' => $increase->toDateString()]);
+        }
         Audit::log('asset_rental.updated', $rental, $old, $rental->fresh()->toArray());
         $reconciled = RentSchedule::reconcile($rental->fresh(), $old);
         $n = RentSchedule::backfill($rental->fresh());
@@ -77,6 +83,20 @@ class AssetRentalsController extends Controller
         }
 
         return redirect()->route('assets.rentals.index')->with('success', $msg);
+    }
+
+    /** Apply the contractual rent increase that has fallen due. */
+    public function applyIncrease(Request $request, AssetRental $rental)
+    {
+        $data = $request->validateWithBag('increase', ['new_amount' => ['required', 'numeric', 'gt:0', 'max:999999999']]);
+        $result = RentIncrease::apply($rental, round((float) $data['new_amount'], 2));
+        if (! $result) {
+            return redirect()->route('assets.rentals.edit', $rental)->with('error', 'There is no rent increase to apply on this agreement.');
+        }
+
+        return redirect()->route('assets.rentals.edit', $rental)->with('success',
+            'Rent increased to '.$rental->currency.' '.number_format((float) $rental->fresh()->amount, 2).' from '.$result['date']->format('d/m/Y').'.'
+            .($result['repriced'] ? " {$result['repriced']} open payment(s) updated." : ''));
     }
 
     /** Validate and save an agreement (create or update). */
