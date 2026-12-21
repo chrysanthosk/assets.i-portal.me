@@ -5,6 +5,9 @@ GitHub pull requests. Add an entry to **Unreleased** with every PR.
 
 ## Unreleased
 
+- Agreements that renew automatically now do: on the renewal day the end date moves on a year, so
+  rent keeps being expected. The stored contract's expiry moves with it, the change is in the audit
+  log and "Renewed to …" shows on the dashboard for 30 days. Untick "Renews automatically" to stop it.
 - Agreements table: Deposit column with the amount and whether it is held or returned (and when).
 - Rent check > Match bank statement (optional, Settings > Portal, off by default): upload a CSV
   export of the bank account (English or Greek headers; amount or credit/debit columns), the

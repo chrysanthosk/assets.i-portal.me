@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Mail\RentCheckDigestMail;
+use App\Models\AssetDocument;
 use App\Models\AssetRental;
 use App\Models\PortalSetting;
 use App\Models\RentalPayment;
@@ -69,6 +70,67 @@ class RentSchedule
         }
 
         return User::role($role)->pluck('email')->filter()->unique()->values()->all();
+    }
+
+    /**
+     * Move the end date of agreements that renew automatically on by a year once
+     * their term is over, so rent keeps being expected. Always judged against the
+     * real date, never an --as-of one. Idempotent: a renewed agreement ends in the
+     * future. Months missed because the renewal was entered late are generated.
+     *
+     * @return int number of agreements renewed
+     */
+    public static function renewDue(): int
+    {
+        $today = now()->startOfDay();
+        $ids = AssetRental::query()
+            ->where('is_active', true)->where('renews_automatically', true)
+            ->whereNotNull('agreement_end_date')->whereDate('agreement_end_date', '<', $today->toDateString())
+            ->pluck('id');
+
+        $renewed = 0;
+        foreach ($ids as $id) {
+            $renewed += DB::transaction(function () use ($id, $today) {
+                // Locked and re-checked: the scheduler and the "Generate" button may overlap
+                $rental = AssetRental::query()->lockForUpdate()->find($id);
+                if (! $rental || ! $rental->is_active || ! $rental->renews_automatically
+                    || ! $rental->agreement_end_date || $rental->agreement_end_date->gte($today)) {
+                    return 0;
+                }
+
+                $old = $rental->toArray();
+                $oldEnd = $rental->agreement_end_date->copy();
+                // Counted from the day after the end, so a term ending on the last of February still does
+                $firstDay = $oldEnd->copy()->addDay();
+                $years = 1;
+                while ($firstDay->copy()->addYearsNoOverflow($years)->lte($today)) {
+                    $years++;
+                }
+                $end = $firstDay->copy()->addYearsNoOverflow($years)->subDay();
+                $rental->update([
+                    'agreement_end_date' => $end->toDateString(),
+                    'renewed_on' => $firstDay->copy()->addYearsNoOverflow($years - 1)->toDateString(),
+                ]);
+                Audit::log('asset_rental.renewed', $rental, $old, $rental->fresh()->toArray());
+
+                // The stored contract was filed as expiring with the old term
+                $documents = AssetDocument::query()->where('asset_id', $rental->asset_id)
+                    ->where('doc_type', 'Contract')->whereDate('expires_at', $oldEnd->toDateString())->get();
+                foreach ($documents as $doc) {
+                    $oldDoc = $doc->toArray();
+                    $doc->update(['expires_at' => $end->toDateString()]);
+                    Audit::log('asset_document.updated', $doc, $oldDoc, $doc->fresh()->toArray());
+                }
+
+                for ($month = $firstDay->copy()->startOfMonth(); $month->lte($today); $month->addMonth()) {
+                    self::generateDueFor($rental, $month);
+                }
+
+                return 1;
+            });
+        }
+
+        return $renewed;
     }
 
     /**
@@ -179,6 +241,7 @@ class RentSchedule
     /** Backfill every active agreement (used by the Rent check "Generate" button). */
     public static function backfillAll(?CarbonInterface $until = null): int
     {
+        self::renewDue();
         $n = 0;
         foreach (AssetRental::query()->where('is_active', true)->get() as $rental) {
             $n += self::backfill($rental, $until);

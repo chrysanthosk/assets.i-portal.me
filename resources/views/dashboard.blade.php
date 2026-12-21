@@ -144,7 +144,7 @@
             </div>
             <div class="card-body p-2">
                 @foreach($agreementReminders as $a)
-                    @php $tone = ['ends' => 'text-bg-warning', 'renews' => 'text-bg-info', 'increase' => 'text-bg-success', 'deposit' => 'text-bg-secondary'][$a['kind']] ?? 'text-bg-secondary'; @endphp
+                    @php $tone = ['ends' => 'text-bg-warning', 'renews' => 'text-bg-info', 'renewed' => 'text-bg-info', 'increase' => 'text-bg-success', 'deposit' => 'text-bg-secondary'][$a['kind']] ?? 'text-bg-secondary'; @endphp
                     <a class="feed-row text-reset" href="{{ route('assets.rentals.edit', $a['rental']) }}">
                         <div class="min-w-0">
                             <div class="fw-medium">{{ $a['title'] }}</div>

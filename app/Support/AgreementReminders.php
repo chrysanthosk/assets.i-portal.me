@@ -45,13 +45,19 @@ class AgreementReminders
                     if ($r->renews_automatically) {
                         $items->push(self::item('renews', $end->copy()->addDay(), $r,
                             'Renews automatically on '.$end->copy()->addDay()->format('d/m/Y'),
-                            trim(($noticeLine ? $noticeLine.' to stop or change it.' : '').($end->lt($today) ? ' Update the end date if it renewed.' : '')) ?: null));
+                            trim(($noticeLine ? $noticeLine.' to stop or change it. ' : '').'The end date then moves on a year by itself; if it will not renew, untick "Renews automatically" on the agreement.')));
                     } else {
                         $items->push(self::item('ends', $end, $r,
                             ($end->lt($today) ? 'Ended on ' : 'Ends on ').$end->format('d/m/Y'),
                             $end->lt($today) ? 'Still marked active: renew it or close it.' : trim('Renew it or find a new tenant.'.($noticeLine ? ' '.$noticeLine.'.' : ''))));
                     }
                 }
+            }
+
+            if ($r->is_active && $end && $r->renewed_on && $r->renewed_on->betweenIncluded($from, $today)) {
+                $items->push(self::item('renewed', $r->renewed_on, $r,
+                    'Renewed to '.$end->format('d/m/Y'),
+                    'Renewed automatically on '.$r->renewed_on->format('d/m/Y').'. If the tenant left, correct the end date on the agreement.'));
             }
 
             if ($r->is_active && ($next = self::nextIncrease($r, $from)) && $next->lte($until)
@@ -64,7 +70,8 @@ class AgreementReminders
                     $r->currency.' '.number_format($amount, 2).' → '.number_format(round($amount * (1 + $pct / 100), 2), 2).$per.'. Update the amount on the agreement when it applies.'));
             }
 
-            $ended = $end && $end->lt($today) ? $end : (! $r->is_active ? $end : null);
+            // An agreement about to renew (before the morning run) has not ended
+            $ended = $end && (! $r->is_active || ($end->lt($today) && ! $r->renews_automatically)) ? $end : null;
             if ((float) $r->deposit_amount > 0 && ! $r->deposit_returned_on && $ended && $ended->gte($today->copy()->subDays(180))) {
                 $items->push(self::item('deposit', $ended, $r,
                     'Deposit to return: '.$r->currency.' '.number_format((float) $r->deposit_amount, 2),
